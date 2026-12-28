@@ -10,23 +10,35 @@ pub fn turn(axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transfor
     bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: p }
 }
 
-/// One material on one moving node of a model.
-pub struct Part { pub node: str, pub mat: str, pub mesh: bloodshot.Mesh3D }
+/// One material on one moving node of a model. The dye is paint on top of the material: a colour and how much of it, corner by corner.
+pub struct Part { pub node: str, pub mat: str, pub mesh: bloodshot.Mesh3D, pub dye: Vec<u32> = [] }
 pub struct Model { pub name: str, pub parts: Vec<Part> = [] }
 
 pub fn Model.add(mut m: Model, node: str, mat: str, move mesh: bloodshot.Mesh3D) { m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move mesh }) }
+/// The same, with every corner asked what colour it is: |p, n| ink(0xC03A2A, 0.4)
+pub fn Model.dyed(mut m: Model, node: str, mat: str, move mesh: bloodshot.Mesh3D, f: (bloodshot.V3, bloodshot.V3) -> u32) {
+    let d: Vec<u32> = []; for i in 0..mesh.positions.len() { d.push(f(mesh.positions[i], mesh.normals[i])) }
+    m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move mesh, dye: move d })
+}
+pub fn ink(rgb: u32, a: f32) -> u32 { (rgb & 0xFFFFFFu32) | ((mx(0.0, mn(1.0, a)) * 255.0).to_u32() << 24u32) }
+pub fn ramp(a: f32, b: f32, x: f32) -> f32 { let t = mx(0.0, mn(1.0, (x - a) / (b - a))); t * t * (3.0 - 2.0 * t) }
+/// Lumpy numbers in -1..1 that go with a place.
+pub fn fuzz(q: bloodshot.V3, k: f32) -> f32 { let a = sn(q.x * k + 1.3 * sn(q.y * k * 0.71 + 0.6)) * cs(q.z * k * 0.93 + 1.1 * sn(q.x * k * 0.57)); let b = sn(q.y * k * 1.17 + 1.7 * cs(q.z * k * 0.63 + 2.0)); (a + b) * 0.5 }
+pub fn rnd(i: u64) -> f32 { let h = (i.to_u32() ^ 0x9E3779B9u32).wrapping_mul(0x85EBCA6Bu32); h = (h ^ (h >> 13u32)).wrapping_mul(0xC2B2AE35u32); h = h ^ (h >> 16u32); (h & 0xFFFFu32).to_f32() / 65536.0 }
 
 priv fn put_str(mut o: Vec<u8>, s: str) { let b = std.bytes.of_str(s); o.push_u32_le(b.len().to_u32()); o.push_bytes(b.view_of()) }
 pub fn Model.bytes(m: Model) -> Vec<u8> {
     let o: Vec<u8> = []
-    put_str(mut o, "BSM1")
+    put_str(mut o, "BSM2")
     o.push_u32_le(m.parts.len().to_u32())
     for p in m.parts {
         put_str(mut o, p.node); put_str(mut o, p.mat)
+        let dyed = p.dye.len() == p.mesh.positions.len()
         o.push_u32_le(p.mesh.positions.len().to_u32())
         for i in 0..p.mesh.positions.len() {
             let a = p.mesh.positions[i]; let n = p.mesh.normals[i]
             for f in [a.x, a.y, a.z, n.x, n.y, n.z] { o.push_u32_le(f.to_bits()) }
+            o.push_u32_le(if dyed { p.dye[i] } else { 0u32 })
         }
         o.push_u32_le(p.mesh.indices.len().to_u32())
         for i in p.mesh.indices { o.push_u32_le(i) }
@@ -41,7 +53,13 @@ pub fn box_c(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32) 
 pub fn rod(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32) { m.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: 12, cap: true }) }
 pub fn cone(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, n: u64) { m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: n, cap: true }) }
 pub fn put(mut m: bloodshot.Mesh3D, o: bloodshot.Mesh3D, x: bloodshot.Transform3D) { m.push_mesh(o, x) }
-pub fn lathe(p: [bloodshot.Profile3D], n: u32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.lathe_profile(p, bloodshot.LatheOptions { segments: n, crease_deg: 38.0 }) }
+pub fn lathe_raw(p: [bloodshot.Profile3D], n: u32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.lathe_profile(p, bloodshot.LatheOptions { segments: n, crease_deg: 38.0 }) }
+/// Turned on a lathe. The outline may be drawn from either end: it is put the right way round for the outside to be outside.
+pub fn lathe(p: [bloodshot.Profile3D], n: u32) -> bloodshot.Mesh3D {
+    let a = 0.0f32; for i in 1..p.len { a += (p[i].height - p[i - 1].height) * (p[i].radius + p[i - 1].radius) }
+    if a >= 0.0 { return lathe_raw(p, n) }
+    let q: Vec<bloodshot.Profile3D> = []; for i in 0..p.len { q.push(p[p.len - 1 - i]) }; lathe_raw(q.view_of(), n)
+}
 pub fn p(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
 pub fn slab(pts: [bloodshot.Point2], depth: f32, bevel: f32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.extrude_polygon(pts, [], bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 2u32, centered: true }) }
 
@@ -68,8 +86,64 @@ pub fn cut(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smax_quad(a, b, k) }
 pub fn write_model(dir: str, m: Model) needs { std.sys.Fs, std.sys.Stdio } {
     let b = m.bytes(); let n = 0u64
     for q in m.parts { n += q.mesh.indices.len() / 3 }
-    let path = "${dir}/${m.name}.bytes"
+    let path = "${dir}/${m.name}.bsm"
     try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
     std.sys.Stdio.eprintln("${m.name}: ${m.parts.len()} parts, $n triangles")
 }
 pub fn strut(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) { m.push_strut(a, b, w * 0.5, h * 0.5) }
+
+/// Cuts long edges in half until none is longer than this, so a flat thing can be bent or shaded smoothly.
+pub fn dice(m: bloodshot.Mesh3D, most: f32) -> bloodshot.Mesh3D {
+    let cur = mesh(); put(mut cur, m, at(0.0, 0.0, 0.0))
+    for pass in 0..6 {
+        let o = mesh(); let split = 0u64
+        let i = 0u64
+        while i + 2 < cur.indices.len() {
+            let a = cur.indices[i].to_u64(); let b = cur.indices[i + 1].to_u64(); let c = cur.indices[i + 2].to_u64(); i += 3
+            let pa = cur.positions[a]; let pb = cur.positions[b]; let pc = cur.positions[c]
+            let na = cur.normals[a]; let nb = cur.normals[b]; let nc = cur.normals[c]
+            let sa = pa.sub(pb).length() > most; let sb = pb.sub(pc).length() > most; let sc = pc.sub(pa).length() > most
+            let ab = pa.add(pb).mul(0.5); let bc = pb.add(pc).mul(0.5); let ca = pc.add(pa).mul(0.5)
+            let nab = na.add(nb).unit(); let nbc = nb.add(nc).unit(); let nca = nc.add(na).unit()
+            let n = (if sa { 1u64 } else { 0u64 }) + (if sb { 1u64 } else { 0u64 }) + (if sc { 1u64 } else { 0u64 })
+            split += n
+            if n == 0 { smooth3(mut o, pa, pb, pc, na, nb, nc) }
+            else if n == 3 { smooth3(mut o, pa, ab, ca, na, nab, nca); smooth3(mut o, ab, pb, bc, nab, nb, nbc); smooth3(mut o, ca, bc, pc, nca, nbc, nc); smooth3(mut o, ab, bc, ca, nab, nbc, nca) }
+            else if n == 1 {
+                if sa { smooth3(mut o, pa, ab, pc, na, nab, nc); smooth3(mut o, ab, pb, pc, nab, nb, nc) }
+                else if sb { smooth3(mut o, pb, bc, pa, nb, nbc, na); smooth3(mut o, bc, pc, pa, nbc, nc, na) }
+                else { smooth3(mut o, pc, ca, pb, nc, nca, nb); smooth3(mut o, ca, pa, pb, nca, na, nb) }
+            } else {
+                if !sa { smooth3(mut o, pa, pb, bc, na, nb, nbc); smooth3(mut o, pa, bc, ca, na, nbc, nca); smooth3(mut o, ca, bc, pc, nca, nbc, nc) }
+                else if !sb { smooth3(mut o, pb, pc, ca, nb, nc, nca); smooth3(mut o, pb, ca, ab, nb, nca, nab); smooth3(mut o, ab, ca, pa, nab, nca, na) }
+                else { smooth3(mut o, pc, pa, ab, nc, na, nab); smooth3(mut o, pc, ab, bc, nc, nab, nbc); smooth3(mut o, bc, ab, pb, nbc, nab, nb) }
+            }
+        }
+        cur = move o
+        if split == 0 { return cur }
+    }
+    cur
+}
+pub fn smooth3(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, na: bloodshot.V3, nb: bloodshot.V3, nc: bloodshot.V3) {
+    let i = m.positions.len().to_u32(); m.positions.push(a); m.positions.push(b); m.positions.push(c); m.normals.push(na); m.normals.push(nb); m.normals.push(nc)
+    for k in 0..3 { m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; m.indices.push(i); m.indices.push(i + 1u32); m.indices.push(i + 2u32)
+}
+/// Moves a mesh: every corner through a function. Normals are worked out again.
+pub fn bend(m: bloodshot.Mesh3D, crease: f32, f: (bloodshot.V3) -> bloodshot.V3) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, at(0.0, 0.0, 0.0)); for i in 0..o.positions.len() { o.positions[i] = f(o.positions[i]) }; o.creased_normals(crease) }
+/// Bigger or smaller about a point.
+pub fn sized(k: f32, about: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D { x: v(k, 0.0, 0.0), y: v(0.0, k, 0.0), z: v(0.0, 0.0, k), origin: about.mul(1.0 - k) } }
+/// A sheet from a grid of points, seen from the side a-then-b turns anticlockwise on; both sides if asked.
+pub fn sheet(nu: u64, nv: u64, both: bool, crease: f32, f: (f32, f32) -> bloodshot.V3) -> bloodshot.Mesh3D {
+    let o = mesh()
+    for j in 0..nv { for i in 0..nu {
+        let u0 = i.to_f32() / nu.to_f32(); let u1 = (i + 1).to_f32() / nu.to_f32(); let v0 = j.to_f32() / nv.to_f32(); let v1 = (j + 1).to_f32() / nv.to_f32()
+        let a = f(u0, v0); let b = f(u1, v0); let c = f(u1, v1); let d = f(u0, v1); flat3(mut o, a, b, c); flat3(mut o, a, c, d); if both { flat3(mut o, a, c, b); flat3(mut o, a, d, c) }
+    } }
+    o.creased_normals(crease)
+}
+pub fn flat3(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3) { let n = b.sub(a).cross(c.sub(a)); if n.length() < 0.0000000001 { return }; let q = n.unit(); smooth3(mut m, a, b, c, q, q, q) }
+/// A smooth pipe through a row of points.
+pub fn pipe(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r0: f32, r1: f32, sides: u64, steps: u64) {
+    let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { let r = r0 + (r1 - r0) * i.to_f32() / (pts.len - 1).to_f32(); k.push(bloodshot.section3d(pts[i], r, r)) }
+    m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, steps)
+}

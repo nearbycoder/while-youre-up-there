@@ -14,7 +14,7 @@ namespace WYUT
         /// <summary>The hand is being used for something better than holding on.</summary>
         bool Busy(Hand h)
         {
-            if (G.R == null || G.R.Stage > 3 || !Near) return false; var d = G.S.Dad; var sh = d.ShoulderAt(h.Side);
+            if (G.R == null || G.R.Stage > 3 || !Near) return false; var d = G.S.Dad; var other = h == d.L ? d.R : d.L; if (!other.On && !d.Grounded) return false; var sh = d.ShoulderAt(h.Side);
             if (G.R.Stage == 2) return h.Side == Pocket && d.In.Pitch < -22;
             if (G.R.Stage == 3 && h.Side != Pocket) return false; var o = World.BulbAt - sh; return o.magnitude < 1.25f && Vector3.Angle(o, d.Look) < 48;
         }

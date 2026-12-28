@@ -13,6 +13,8 @@ namespace WYUT
         static readonly VertexAttributeDescriptor[] Fmt = { new(VertexAttribute.Position), new(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4), new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm8, 4) };
         public static Color32 Pack(Vector3 n) => new((byte)(sbyte)Mathf.RoundToInt(n.x * 127), (byte)(sbyte)Mathf.RoundToInt(n.y * 127), (byte)(sbyte)Mathf.RoundToInt(n.z * 127), 0);
         public int Add(Vector3 p, Vector3 n, in Mat m) { if (NV == V.Length) Array.Resize(ref V, NV * 2); V[NV] = new Vert { P = p, N = Pack(n), C = m.C, M = m.M }; return NV++; }
+        /// <summary>The same, with how shut in the corner is (0 open .. 127 dark) riding along in the spare byte of the normal.</summary>
+        public int Add(Vector3 p, Vector3 n, in Mat m, byte shade) { int i = Add(p, n, m); V[i].N.a = shade; return i; }
         public void Tri(int a, int b, int c) { if (NT + 3 > T.Length) Array.Resize(ref T, T.Length * 2); T[NT++] = a; T[NT++] = b; T[NT++] = c; }
         public Mesh Make(string name, bool keep = false)
         {
@@ -22,14 +24,22 @@ namespace WYUT
     /// <summary>A model out of the Bloodshot workshop.</summary>
     public class Kit
     {
-        public class Part { public string Node, Mat; public Vector3[] P, N; public int[] I; }
+        public class Part { public string Node, Mat; public Vector3[] P, N; public byte[] Shade; public Color32[] Dye; public int[] I; }
         static readonly Dictionary<string, List<Part>> all = new(); static readonly Dictionary<string, Mesh> meshes = new();
+        public static bool Has(string name, string node) { foreach (var p in Load(name)) if (p.Node == node) return true; return false; }
+        public static void Forget() { all.Clear(); meshes.Clear(); }
+        /// <summary>Packed by Editor/Bake.cs: corners on a 16-bit grid inside the part's own box, the baked shading, and the dye if there is any.</summary>
         public static List<Part> Load(string name)
         {
-            if (all.TryGetValue(name, out var l)) return l; l = new List<Part>(); all[name] = l; var ta = Resources.Load<TextAsset>("Models/" + name); if (!ta) { Debug.LogError("no model " + name); return l; } var b = ta.bytes; int o = 0; int U() { int v = BitConverter.ToInt32(b, o); o += 4; return v; } float F() { float v = BitConverter.ToSingle(b, o); o += 4; return v; } string S() { int n = U(); var s = System.Text.Encoding.ASCII.GetString(b, o, n); o += n; return s; } S(); int parts = U();
-            for (int k = 0; k < parts; k++) { var p = new Part { Node = S(), Mat = S() }; int n = U(); p.P = new Vector3[n]; p.N = new Vector3[n]; for (int i = 0; i < n; i++) { float x = F(), y = F(), z = F(); p.P[i] = new Vector3(-x, y, z); x = F(); y = F(); z = F(); p.N[i] = new Vector3(-x, y, z); } n = U(); p.I = new int[n]; for (int i = 0; i < n; i += 3) { p.I[i] = U(); p.I[i + 2] = U(); p.I[i + 1] = U(); } l.Add(p); }
+            if (all.TryGetValue(name, out var l)) return l; l = new List<Part>(); all[name] = l; var ta = Resources.Load<TextAsset>("Models/" + name); if (!ta) { Debug.LogError("no model " + name); return l; } var b = ta.bytes; int o = 0; int U() { int v = BitConverter.ToInt32(b, o); o += 4; return v; } float F() { float v = BitConverter.ToSingle(b, o); o += 4; return v; } int H() { int v = b[o] | b[o + 1] << 8; o += 2; return v; } string S() { int n = U(); var s = System.Text.Encoding.ASCII.GetString(b, o, n); o += n; return s; } S(); int parts = U();
+            for (int k = 0; k < parts; k++)
+            {
+                var p = new Part { Node = S(), Mat = S() }; int n = U(); bool dyed = U() != 0; var lo = new Vector3(F(), F(), F()); var sz = new Vector3(F(), F(), F()) / 65535f; p.P = new Vector3[n]; p.N = new Vector3[n]; p.Shade = new byte[n]; for (int i = 0; i < n; i++) p.P[i] = new Vector3(lo.x + H() * sz.x, lo.y + H() * sz.y, lo.z + H() * sz.z); for (int i = 0; i < n; i++) { p.N[i] = new Vector3((sbyte)b[o] / 127f, (sbyte)b[o + 1] / 127f, (sbyte)b[o + 2] / 127f); p.Shade[i] = b[o + 3]; o += 4; }
+                if (dyed) { p.Dye = new Color32[n]; for (int i = 0; i < n; i++) { p.Dye[i] = new Color32(b[o], b[o + 1], b[o + 2], b[o + 3]); o += 4; } } n = U(); p.I = new int[n]; bool wide = p.P.Length > 65535; for (int i = 0; i < n; i++) p.I[i] = wide ? U() : H(); l.Add(p);
+            }
             Resources.UnloadAsset(ta); return l;
         }
+        static Mat Dyed(in Mat m, Color32 d) { if (d.a == 0) return m; var c = Color32.Lerp(new Color32(m.C.r, m.C.g, m.C.b, 255), new Color32(d.r, d.g, d.b, 255), d.a / 255f); return m.Tint(c); }
         /// <summary>One mesh of the whole model, or of one node of it, with the paint already on.</summary>
         public static Mesh Mesh(string name, string node = null, uint paint = 0, Func<Vector3, string, Mat, Mat> dye = null)
         {
@@ -37,7 +47,14 @@ namespace WYUT
         }
         public static void Pour(Buf b, string name, string node, Matrix4x4 x, uint paint, Func<Vector3, string, Mat, Mat> dye = null)
         {
-            foreach (var p in Load(name)) { if (node != null && p.Node != node) continue; var mt = Mat.By.TryGetValue(p.Mat, out var q) ? q : Mat.By["pink"]; if (p.Mat == "paint" && paint != 0) mt = mt.Tint(Mat.Rgb(paint)); int o = b.NV; for (int i = 0; i < p.P.Length; i++) b.Add(x.MultiplyPoint3x4(p.P[i]), x.MultiplyVector(p.N[i]).normalized, dye != null ? dye(p.P[i], p.Mat, mt) : mt); for (int i = 0; i < p.I.Length; i += 3) b.Tri(o + p.I[i], o + p.I[i + 1], o + p.I[i + 2]); }
+            bool flip = x.determinant < 0; foreach (var p in Load(name)) { if (node != null && p.Node != node) continue; var mt = Mat.By.TryGetValue(p.Mat, out var q) ? q : Mat.By["pink"]; if (p.Mat == "paint" && paint != 0) mt = mt.Tint(Mat.Rgb(paint)); int o = b.NV; for (int i = 0; i < p.P.Length; i++) { var m = p.Dye != null ? Dyed(mt, p.Dye[i]) : mt; b.Add(x.MultiplyPoint3x4(p.P[i]), x.MultiplyVector(p.N[i]).normalized, dye != null ? dye(p.P[i], p.Mat, m) : m, p.Shade[i]); } for (int i = 0; i < p.I.Length; i += 3) b.Tri(o + p.I[i], o + p.I[i + (flip ? 2 : 1)], o + p.I[i + (flip ? 1 : 2)]); }
+        }
+        static Dictionary<int, (string node, float w)> type;
+        /// <summary>Raised lettering: centred on p, h tall, facing q's forward.</summary>
+        public static float Write(Buf b, string s, Matrix4x4 x, Mat m)
+        {
+            if (type == null) { type = new(); foreach (var p in Load("letters")) { var a = p.Node.Split(':'); type[int.Parse(a[0])] = (p.Node, float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture)); } } float w = 0; foreach (char c in s) w += type.TryGetValue(c, out var g) ? g.w : .34f; float at = w / 2;
+            foreach (char c in s) { if (!type.TryGetValue(c, out var g)) { at -= .34f; continue; } foreach (var p in Load("letters")) if (p.Node == g.node) { int o = b.NV; for (int i = 0; i < p.P.Length; i++) b.Add(x.MultiplyPoint3x4(p.P[i] + new Vector3(at, -.5f, 0)), x.MultiplyVector(p.N[i]).normalized, m); for (int i = 0; i < p.I.Length; i += 3) b.Tri(o + p.I[i], o + p.I[i + 1], o + p.I[i + 2]); } at -= g.w; } return w;
         }
         public static GameObject Spawn(string name, Transform parent, Material mat, uint paint = 0, string node = null) { var g = new GameObject(name); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = Mesh(name, node, paint); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; return g; }
     }
@@ -107,6 +124,8 @@ namespace WYUT
             var x = X * Matrix4x4.TRS(p, q, scale); if (Show) Kit.Pour(At(p), name, node, x, paint); if (!solid) return; var b = new Bounds(); bool first = true; foreach (var k in Kit.Load(name)) if (node == null || k.Node == node) foreach (var v in k.P) if (first) { b = new Bounds(v, Vector3.zero); first = false; } else b.Encapsulate(v);
             var g = Holder(p, q); var c = g.AddComponent<BoxCollider>(); c.center = Vector3.Scale(b.center, scale); c.size = Vector3.Scale(b.size, scale); c.sharedMaterial = Phys.Get("metal");
         }
+        /// <summary>Raised letters h tall, centred on p and read from the side they face. Returns how wide the words came out.</summary>
+        public float Text(string s, Vector3 p, Vector3 facing, float h, Mat m, float deep = .5f) { if (!Show) return 0; return Kit.Write(At(p), s, X * Matrix4x4.TRS(p, Quaternion.LookRotation(facing), new Vector3(h, h, h * deep)), m) * h; }
         public void Finish(Material m, bool shadows = true)
         {
             if (!Show) return; foreach (var (k, b) in cells) { if (b.NT == 0) continue; var g = new GameObject(Static ? "block" : "shape") { layer = Layer }; g.transform.SetParent(Root, false); g.AddComponent<MeshFilter>().sharedMesh = b.Make("geo"); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; bool small = (k & 1) == 1; if (small) { var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.16f, new Renderer[] { r }) }); lod.RecalculateBounds(); } } cells.Clear();

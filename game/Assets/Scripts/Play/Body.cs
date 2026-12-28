@@ -9,7 +9,7 @@ namespace WYUT
     public class Body
     {
         public readonly Transform T; public readonly Rig R; readonly GameObject lad, fly; public readonly Transform LadT, FlyT; float phase, crouch, squash, squashV, bend, lean, side, yaw, breath, look, lookY, fallT; Vector3 pv, acc; readonly Vector3[] ft = new Vector3[2], hd = new Vector3[2], limb = new Vector3[4], limbV = new Vector3[4]; readonly Vector3[] foot = new Vector3[2]; bool first = true; public System.Action<Vector3, bool> Step; public Quaternion Yaw => Quaternion.Euler(0, yaw, 0); public Vector3 P; public Quaternion Q = Quaternion.identity; public Vector3 LadP; public Quaternion LadQ; public Transform Bulb, BigBulb; public Vector3 HeadAt; public bool Phone; Transform phone; public int Pocket = -1; /// <summary>Where a hand is working, and which.</summary>
-        public Vector3? Work; public int WorkSide; float pocket;
+        public Vector3? Work; public int WorkSide; public bool Glad; float pocket;
         public Body(Transform root, Material m)
         {
             T = new GameObject("Doug").transform; T.SetParent(root, false); R = new Rig(T, "doug", m); LadT = new GameObject("Ladder skin").transform; LadT.SetParent(root, false); lad = Kit.Spawn("ladder_base", LadT, m); FlyT = new GameObject("fly").transform; FlyT.SetParent(LadT, false); fly = Kit.Spawn("ladder_fly", FlyT, m); fly.transform.localPosition = new Vector3(0, 0, .055f);
@@ -24,7 +24,7 @@ namespace WYUT
             dt = Mathf.Clamp(dt, .0001f, .05f); LadP = Vector3.Lerp(l.P0, l.P1, k); LadQ = Quaternion.Slerp(l.Q0, l.Q1, k); float ext = Mathf.Lerp(l.E0, l.Ext, k); LadT.SetPositionAndRotation(LadP, LadQ); FlyT.localPosition = new Vector3(0, ext, 0);
             P = Vector3.Lerp(d.P0, d.P1, k); Q = Quaternion.Slerp(d.Q0, d.Q1, k); var v = d.Rb.linearVelocity; var gv = d.GroundRb && d.Grounded ? d.GroundRb.GetPointVelocity(P) : Vector3.zero; var rv = v - gv; acc = Damp(acc, (v - pv) / dt, 8, dt); pv = v; if (first) { first = false; yaw = d.Yaw; for (int i = 0; i < 4; i++) limb[i] = P + Vector3.up; hd[0] = hd[1] = P + Vector3.up; }
             yaw = Mathf.LerpAngle(yaw, d.Yaw, 1 - Mathf.Exp(-14 * dt)); breath += dt; var B = Quaternion.Euler(0, yaw, 0); T.SetPositionAndRotation(P, B); Vector3 F = B * Vector3.forward, Ri = B * Vector3.right; phone.gameObject.SetActive(Phone);
-            if (d.Down) { Tumble(d, l, dt, v); return; }
+            if (d.Down) { Tumble(d, l, dt, v); R.Jiggle(dt); R.Face.Now = v.magnitude > 5 ? Face.Mood.Panic : Face.Mood.Out; R.Face.At = null; R.Face.Frame(dt); return; }
             var flat = new Vector3(rv.x, 0, rv.z); float sp = flat.magnitude; bool hang = !d.Grounded && (d.L.On || d.R.On), climb = d.Climb && !d.Grounded || hang, fall = !d.Grounded && !hang; fallT = fall ? fallT + dt : 0;
             // the hips
             squashV += (-squash * 190 - squashV * 15) * dt; squash += squashV * dt; float carry = d.Held > 0 && !climb ? 1 : 0; float low = 0, need = 0; Vector3 hands = Vector3.zero; int n = 0;
@@ -73,6 +73,7 @@ namespace WYUT
                 }
                 R.Leg(i, hp, to, pole, fq); limb[i + 2] = to; limbV[i + 2] = v;
             }
+            R.Jiggle(dt); R.Face.Now = Glad ? Face.Mood.Joy : fall && fallT > .28f ? Face.Mood.Panic : hang && !d.Climb || climb || d.Held > 0 && (sp > .4f || d.In.Heave) || need > .15f ? Face.Mood.Strain : Face.Mood.Calm; R.Face.At = Work ?? (d.Held > 0 && !climb && !Phone ? (Vector3?)l.Mid : HeadAt + d.Look * 6); R.Face.Frame(dt);
             if (Phone) phone.SetPositionAndRotation(R.Head.position + R.Head.rotation * new Vector3(-.13f, .06f, .02f), R.Head.rotation * Quaternion.Euler(0, 90, 12)); if (Pocket < 0) pocket = 0;
             Vector3 At(Hand h) => h.OnLadder ? LadP + LadQ * l.Local(h.Sec, h.Y, h.X) : h.World(l);
         }

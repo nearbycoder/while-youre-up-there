@@ -6,15 +6,16 @@ namespace WYUT
     /// <summary>A person: stiff pieces from the workshop hung on a skeleton that is worked out fresh every frame. No keyframes anywhere.</summary>
     public class Rig
     {
-        public const float UpLen = .29f, LoLen = .265f, Thigh = .43f, Shin = .42f, HipW = .098f, HipH = .945f, ShW = .205f, ShH = .455f, NeckH = .53f;
-        public readonly Transform Root, Torso, Head; public readonly Transform[] Up = new Transform[2], Lo = new Transform[2], Hand = new Transform[2], Open = new Transform[2], Th = new Transform[2], Sh = new Transform[2], Ft = new Transform[2]; public readonly List<Renderer> Skins = new(); public readonly string Who;
+        public const float UpLen = .29f, LoLen = .265f, Thigh = .43f, Shin = .42f, HipW = .098f, HipH = .945f, ShW = .205f, ShH = .455f, NeckH = .50f;
+        public readonly Transform Root, Torso, Head; public readonly Transform[] Up = new Transform[2], Lo = new Transform[2], Hand = new Transform[2], Open = new Transform[2], Th = new Transform[2], Sh = new Transform[2], Ft = new Transform[2]; public readonly List<Renderer> Skins = new(); public readonly string Who; public readonly Face Face; readonly Soft belly; Vector3 swing, swingV, was, wasV; bool set;
         public Rig(Transform root, string who, Material mat)
         {
-            Root = root; Who = who; System.Func<Vector3, string, Mat, Mat> dye = who == "gary" ? Aloha : null; Transform P(string node, Transform parent, bool flip = false) { var g = new GameObject(node); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = Kit.Mesh(who, node, 0, dye); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; Skins.Add(r); if (flip) g.transform.localScale = new Vector3(-1, 1, 1); return g.transform; }
+            Root = root; Who = who; Transform P(string node, Transform parent, bool flip = false) { if (!Kit.Has(who, node)) return null; var g = new GameObject(node); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = Kit.Mesh(who, node); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; Skins.Add(r); if (flip) g.transform.localScale = new Vector3(-1, 1, 1); return g.transform; }
             Torso = P("torso", root); Head = P("head", root); for (int i = 0; i < 2; i++) { bool f = i == 1; Up[i] = P("uparm", root, f); Lo[i] = P("forearm", root, f); Hand[i] = P("hand", root, f); Open[i] = P("handopen", root, f); Th[i] = P("thigh", root, f); Sh[i] = P("shin", root, f); Ft[i] = P("foot", root, f); }
+            P("stache", Head); P("watch", Lo[0]); P("ringc", Hand[0]); P("ringo", Open[0]); Face = new Face(who, Head, Head.GetComponent<MeshFilter>(), P); if (who == "doug") { belly = new Soft(who, "torso", p => { float k = Mathf.Clamp01(1 - new Vector3(p.x / .27f, (p.y - .10f) / .25f, (p.z - .13f) / .20f).magnitude); return k * k * (3 - 2 * k); }); Torso.GetComponent<MeshFilter>().sharedMesh = belly.Mesh; }
         }
-        // Gary's shirt: big pale flowers and dark leaves.
-        static Mat Aloha(Vector3 p, string m, Mat q) { if (m != "aloha") return q; float a = Mathf.Atan2(p.x, p.z) * 3.2f, y = p.y * 21; float k = Mathf.Sin(a * 1.9f + Mathf.Sin(y) * .8f) * Mathf.Sin(y * .9f + Mathf.Cos(a * 1.3f)), l = Mathf.Sin(a * 3.7f + y * .7f) * Mathf.Cos(y * 1.6f - a); return k > .45f ? q.Tint(Mat.Rgb(0xFFE9B8)) : l > .52f ? q.Tint(Mat.Rgb(0x14655A)) : q; }
+        /// <summary>His stomach has its own opinion about sudden stops.</summary>
+        public void Jiggle(float dt) { if (belly == null) return; var at = Torso.position; if (!set || (at - was).sqrMagnitude > 4) { set = true; was = at; wasV = Vector3.zero; } var v = (at - was) / dt; var a = Vector3.ClampMagnitude((v - wasV) / dt, 60); was = at; wasV = v; var l = Quaternion.Inverse(Torso.rotation) * a; swingV += (-swing * 330 - swingV * 9 - l * .55f) * dt; swing = Vector3.ClampMagnitude(swing + swingV * dt, .055f); belly.Bend(swing * 40, (p, w) => p + swing * w); }
         /// <summary>Two bones to a point. Returns the joint in the middle.</summary>
         public static Vector3 Bend(Vector3 a, ref Vector3 end, float l0, float l1, Vector3 pole)
         {

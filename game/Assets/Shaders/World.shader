@@ -17,8 +17,8 @@ Shader "WYUT/World"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "World.hlsl"
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 os : TEXCOORD1; half3 n : TEXCOORD2; half3 on : TEXCOORD3; half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; };
-            V vert(Attributes v) { V o; o.ws = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); o.cs = TransformWorldToHClip(o.ws); o.os = v.pos; o.on = v.nor; o.n = TransformObjectToWorldNormal(v.nor); o.col = half4(v.col.rgb*(v.col.rgb*(v.col.rgb*.305306011+.682171111)+.012522878), v.col.a); o.mat = v.mat; return o; }
+            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 os : TEXCOORD1; half3 n : TEXCOORD2; half3 on : TEXCOORD3; half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; half shut : TEXCOORD6; };
+            V vert(Attributes v) { V o; o.ws = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); o.cs = TransformWorldToHClip(o.ws); o.os = v.pos; o.on = v.nor.xyz; o.n = TransformObjectToWorldNormal(v.nor.xyz); o.shut = v.nor.w; o.col = half4(v.col.rgb*(v.col.rgb*(v.col.rgb*.305306011+.682171111)+.012522878), v.col.a); o.mat = v.mat; return o; }
             //                                grass asph conc brick siding shing iron rust wood rock snow castle dirt bark fabric plaster
             static const half TILE[16] = { 2.6, 3.0, 3.2, 1.9, 2.0, 2.2, 1.6, 2.2, 1.5, 6.5, 5.0, 3.4, 3.0, 1.2, .35, 2.4 };
             static const half BUMP[16] = { .8, .8, .7, 1.1, 1.0, 1.1, .35, .8, .8, 1.3, .6, 1.2, .9, 1.2, .5, .6 };
@@ -53,14 +53,25 @@ Shader "WYUT/World"
                 else if (L == 17) { trans = .55; half2 q = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, (abs(on.y) > .6 ? i.os.xz : i.os.xy+i.os.zz*.7)*.9).rg; alb *= .55+.95*q.g; n = normalize(n+(half3(q.g, q.r, q.g)-.5)*1.3); }
                 else if (L == 18) { alb *= .35; smooth = .96; metal = .35; }
                 else if (L == 19) trans = .5;
+                else if (L == 22)
+                {   // Gary's shirt: big pale flowers, dark leaves, no taste. Drawn from where you are on the shirt, so it is sharp however close you get.
+                    float rr = length(i.os.xz) < .115 ? .085 : .19; float2 u = float2(atan2(i.os.x, i.os.z)*rr, i.os.y)/.086; if (abs(on.y) > .74) u = i.os.xz/.086;
+                    [unroll] for (int k = 0; k < 2; k++)
+                    {
+                        float2 q = u+k*float2(.5, .37), c = floor(q+float2(0, .5*fmod(abs(floor(q.x)), 2))); float2 f = q+float2(0, .5*fmod(abs(floor(q.x)), 2))-c-.5; float h = frac(sin(dot(c, float2(12.98, 78.23))+k*3.1)*43758.5), an = atan2(f.y, f.x)+h*6.28, r = length(f);
+                        if (k == 0) { float s1 = sin(an), c1 = cos(an); float2 g = r*float2(c1, s1); half leaf = smoothstep(.02, -.02, abs(g.y)-.12*(1-pow(abs(g.x)/.47, 2))); alb = lerp(alb, half3(.012, .16, .13)*(1+.6*step(abs(g.y), .012)), leaf*step(.25, h)); }
+                        else { half pet = .23+.17*sqrt(abs(cos(an*2.5))); half fl = smoothstep(.012, -.012, r-pet); alb = lerp(alb, lerp(half3(.95, .62, .32), half3(.93, .85, .66), smoothstep(.05, .22, r)), fl); alb = lerp(alb, half3(.90, .36, .05), smoothstep(.065, .05, r)); }
+                    }
+                }
+                bool skin = L == 21;
                 if (snow > .5 && snow < .62) alb *= .86;
                 float4 sc = TransformWorldToShadowCoord(i.ws); Light l = GetMainLight(sc, i.ws, 1); half sh = l.shadowAttenuation; float cl = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.0022+_Time.y*.0011, 0).r; sh *= 1-.45*smoothstep(.50, .66, cl);
-                half occ = ao; 
+                half open = 1-saturate(i.shut), occ = ao*open; sh *= lerp(1, open, .45); 
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 { AmbientOcclusionFactor f = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.cs)); occ *= f.indirectAmbientOcclusion; sh *= f.directAmbientOcclusion; }
                 #endif
                 half3 sun = _SunCol.rgb*sh; half nl = dot(n, _SunDir.xyz), rough = max(1-smooth, .045); rough *= rough; half3 f0 = lerp(half3(.04, .04, .04), alb, metal), dif = alb*(1-metal); half3 H = normalize(view+_SunDir.xyz); half nh = saturate(dot(n, H)), lh = saturate(dot(_SunDir.xyz, H)), nv = saturate(dot(n, view));
-                half3 c = dif*sun*(saturate(nl)+trans*saturate(-nl*.5+.35)*.8); c += min(D(nh, rough)*.25/max(lh*lh*(rough+.5)*1.2, .06), 28)*f0*sun*saturate(nl);
+                half3 c = dif*sun*(saturate(nl)+trans*saturate(-nl*.5+.35)*.8); if (skin) c += dif*sun*half3(.30, .10, .05)*(saturate((nl+.38)/1.38)-saturate(nl)*.72); c += min(D(nh, rough)*.25/max(lh*lh*(rough+.5)*1.2, .06), 28)*f0*sun*saturate(nl);
                 // light from the sky, from the haze at the sides and bounced off the ground
                 half3 amb = lerp(_Horizon.rgb*.62+_Glow.rgb*.10*saturate(dot(n.xz, _SunDir.xz)*.5+.5), _Zenith.rgb*1.05+_Horizon.rgb*.22, saturate(n.y)); amb = lerp(amb, _Ground.rgb*.75+_SunCol.rgb*.055, saturate(-n.y)); c += dif*amb*occ;
                 float3 r = reflect(-view, n); half3 env = lerp(SkyBase(r), amb, saturate(rough*1.4)); half fr = Pow4(1-nv)*(1-rough*.8); c += env*(f0+(1-f0)*fr*.6)*occ*lerp(.5, 1, smooth);
@@ -79,7 +90,7 @@ Shader "WYUT/World"
             #include "World.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            float4 vert(Attributes v) : SV_POSITION { float3 p = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, TransformObjectToWorldNormal(v.nor), _LightDirection))); }
+            float4 vert(Attributes v) : SV_POSITION { float3 p = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, TransformObjectToWorldNormal(v.nor.xyz), _LightDirection))); }
             half4 frag() : SV_Target { return 0; }
             ENDHLSL
         }
@@ -104,7 +115,7 @@ Shader "WYUT/World"
             #pragma fragment frag
             #include "World.hlsl"
             struct V { float4 cs : SV_POSITION; half3 n : TEXCOORD0; };
-            V vert(Attributes v) { V o; o.cs = TransformWorldToHClip(Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos)); o.n = TransformObjectToWorldNormal(v.nor); return o; }
+            V vert(Attributes v) { V o; o.cs = TransformWorldToHClip(Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos)); o.n = TransformObjectToWorldNormal(v.nor.xyz); return o; }
             half4 frag(V i) : SV_Target { return half4(normalize(i.n), 0); }
             ENDHLSL
         }

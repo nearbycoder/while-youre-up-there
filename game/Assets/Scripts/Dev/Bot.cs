@@ -30,7 +30,8 @@ namespace WYUT
 
         public IEnumerator WalkTo(Vector3 p, float tol = .15f, bool run = false, float? face = null, float pitch = 0, float max = 20)
         {
-            Say($"walk to {p:F1}"); I.Heave = run; while (Flat(p - D.Pos).magnitude > tol) { Turn(face ?? YawTo(p)); Tilt(pitch); var d = Flat(p - D.Pos); float slow = Mathf.Clamp(d.magnitude / .8f, .22f, 1); if (face == null && Mathf.Abs(Mathf.DeltaAngle(I.Yaw, YawTo(p))) > 40) I.Move = Vector2.zero; else Steer(d, run ? 1 : slow); if (Over(max, "did not arrive")) yield break; yield return null; }
+            Say($"walk to {p:F1}"); I.Heave = run; if (D.Held == 2 && !D.Climb && face == null) { double t0 = S.Time; while (S.Time - t0 < 1.8 && Flat(p - D.Pos).magnitude > .5f && !(Facing(YawTo(p)) && Lined())) { Turn(YawTo(p), 200); Tilt(pitch); I.Move = Vector2.zero; yield return null; } }
+            while (Flat(p - D.Pos).magnitude > tol) { Turn(face ?? YawTo(p)); Tilt(pitch); var d = Flat(p - D.Pos); float slow = Mathf.Clamp(d.magnitude / .8f, .22f, 1); if (face == null && Mathf.Abs(Mathf.DeltaAngle(I.Yaw, YawTo(p))) > 40) I.Move = Vector2.zero; else Steer(d, run ? 1 : slow); if (Over(max, "did not arrive")) yield break; yield return null; }
             I.Move = Vector2.zero; I.Heave = false;
         }
         public IEnumerator WaitFor(System.Func<bool> ok, string what = "the right moment", float max = 80, float pitch = 0, float? face = null) { Say("wait for " + what); I.Move = Vector2.zero; while (!ok()) { Tilt(pitch); if (face != null) Turn(face.Value); if (Over(max, "gave up waiting")) yield break; yield return null; } }
@@ -55,11 +56,11 @@ namespace WYUT
             Say("pick up"); I.Left = I.Right = false; var u = A.Up; var side = Vector3.Cross(u, Vector3.up).normalized; if (side.sqrMagnitude < .1f) side = Flat(D.Pos - A.Mid).normalized; if (Vector3.Dot(D.Pos - A.Mid, side) < 0) side = -side; var spot = A.Mid + side * .62f; var goal = new Vector3(spot.x, D.Pos.y, spot.z);
             if (Flat(goal - D.Pos).magnitude > .35f) yield return WalkTo(goal, .2f); double t0 = S.Time; Say("pick up: grab");
             while (D.Held < 2) { Turn(YawTo(A.Mid)); Tilt(-62, 300); I.Left = I.Right = S.Time - t0 > .35f; if (Over(6, "could not grab it")) yield break; yield return null; }
-            Tilt(0); if (at >= 0) yield return GripAt(at); yield return Level();
+            Tilt(0); if (A.Ext > .05f) { double t1 = S.Time; while (A.Ext > .03f && S.Time - t1 < 3) { I.Extend = -1; Tilt(8); yield return null; } I.Extend = 0; } if (at >= 0) yield return GripAt(at); yield return Level();
         }
-        float Grip => (D.L.Along(A) + D.R.Along(A)) / 2; float FromBack => D.End > 0 ? Grip : A.Length - Grip;
+        int tries; float Grip => (D.L.Along(A) + D.R.Along(A)) / 2; float FromBack => D.End > 0 ? Grip : A.Length - Grip;
         /// <summary>Shuffle the hands until they are this far from the end that points backwards.</summary>
-        public IEnumerator GripAt(float fromBack) { Say($"grip at {fromBack:F1}"); while (Mathf.Abs(FromBack - fromBack) > .2f) { I.Shuffle = FromBack < fromBack ? 1 : -1; if (D.Held < 2 && Over(3, "lost the grip")) yield break; if (Over(9, "could not shuffle")) yield break; yield return null; } I.Shuffle = 0; }
+        public IEnumerator GripAt(float fromBack) { if (D.Held < 2 && tries < 3) { tries++; yield return PickUp(); } Say($"grip at {fromBack:F1}"); while (Mathf.Abs(FromBack - fromBack) > .2f) { I.Shuffle = FromBack < fromBack ? 1 : -1; if (D.Held < 2 && Over(3, "lost the grip")) yield break; if (Over(9, "could not shuffle")) yield break; yield return null; } I.Shuffle = 0; }
         public IEnumerator Level(float pitch = 0) { Say("level"); while (true) { Tilt(pitch); I.Move = Vector2.zero; if (Mathf.Abs(I.Pitch - pitch) < 1 && Lined()) break; if (S.Time - limit > 2.5f) break; yield return null; } }
         public IEnumerator Extend(float to) { Say($"extend to {to:F1}"); while (Mathf.Abs(A.Ext - to) > .03f) { I.Extend = A.Ext < to ? 1 : -1; if (Over(6, "ladder would not slide")) yield break; yield return null; } I.Extend = 0; }
 
@@ -91,6 +92,14 @@ namespace WYUT
             I.Move = new Vector2(0, 0); Say("hoist"); while (FromBack < A.Length * .52f) { Tilt(-14); I.Shuffle = 1; I.Move = FromBack > 1.5f && !stay ? new Vector2(0, -.4f) : Vector2.zero; if (D.Held < 2 && S.Time - limit > 1 && Over(3, "dropped it")) yield break; if (Over(14, "could not hoist it")) yield break; yield return null; }
             I.Shuffle = 0; I.Move = stay ? Vector2.zero : new Vector2(0, -.7f); double t = S.Time; while (S.Time < t + 1.4) { Tilt(12); yield return null; } I.Move = Vector2.zero; yield return Level(5);
         }
+        /// <summary>The last job. Ladder against the pole, up it, and then everything with one hand.</summary>
+        public IEnumerator Bulb(System.Func<int> stage, System.Func<int> pocket)
+        {
+            var b = World.BulbAt; if (D.Held < 2) yield return PickUp(); yield return Lean(new Vector3(b.x, b.y - .5f, b.z - .15f), Vector3.forward, 1.05f, .25f); if (Fail != null) yield break; Say("bulb: get on"); var foot = A.Foot.y < A.Tip.y ? A.Foot : A.Tip; var up = A.Foot.y < A.Tip.y ? A.Up : -A.Up; var at = foot + up * 1.3f; yield return WalkTo(new Vector3(at.x, 0, at.z - .55f), .1f, false, 0, 10, 8); Say("bulb: take hold"); while (D.Held < 2) { Turn(0); Tilt(20); I.Left = I.Right = Facing(0); if (Over(4, "could not take the rungs")) yield break; yield return null; }
+            Say("bulb: climb"); while (D.Pos.y + Dad.Shoulder < b.y - .75f) { I.Move = new Vector2(0, 1); Tilt(5); if (Over(14, "did not get up to the bulb")) yield break; yield return null; } I.Move = Vector2.zero; yield return Wait(.6f); int s = stage();
+            while (s < 4) { bool left = s == 2 ? pocket() < 0 : s == 3 && pocket() < 0; Say("bulb: stage " + s); I.Left = I.Right = true; double t = S.Time; while (S.Time < t + .5) { Tilt(5, 300); yield return null; } if (left) I.Left = false; else I.Right = false; t = S.Time; while (S.Time < t + .35) { Aim(b, s); yield return null; } if (left) I.Left = true; else I.Right = true; while (stage() == s) { Aim(b, s); if (Over(9, "could not finish it")) yield break; yield return null; } if (left) I.Left = false; else I.Right = false; yield return Wait(.2f); s = stage(); } I.Left = I.Right = true;
+        }
+        void Aim(Vector3 b, int s) { if (s == 2) { Tilt(-45, 400); return; } var d = b - (D.Pos + Vector3.up * Dad.Shoulder); Turn(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); Tilt(Mathf.Clamp(Mathf.Atan2(d.y, Flat(d).magnitude) * Mathf.Rad2Deg, -20, 70), 300); }
         /// <summary>Lay the ladder across a gap. from: the near lip, to: the far lip.</summary>
         Vector3? Lip;
         public IEnumerator Bridge(Vector3 from, Vector3 to, float most = 1.2f)
