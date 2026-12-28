@@ -3,6 +3,8 @@
 // The sky, and what the sky does to everything under it. Every colour comes from Air.cs, which mixes them by how far up the mountain the evening has got.
 float4 _SunDir, _SunCol, _Zenith, _Horizon, _Glow, _Ground, _CloudCol, _CloudDark, _AirP; // _AirP: haze density, haze height, stars, cloud cover
 float4 _Bulb, _BulbCol; // the bulb at the top: position and reach, colour and strength
+// How much of the bulb arrives at a distance: strong for two hundred metres, and behind it an edge that travels outwards when it is first lit.
+float Lamp(float d) { return _BulbCol.a*(1/(1+d*d*.00016)+.42*exp(-d*.0018))*(1-smoothstep(_Bulb.w*.72, _Bulb.w, d))+step(.01, _BulbCol.a)*.9*exp(-pow((d-_Bulb.w*.84)/(4+_Bulb.w*.05), 2))*saturate(1-_Bulb.w/900); }
 TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
 float3 SkyBase(float3 d)
 {

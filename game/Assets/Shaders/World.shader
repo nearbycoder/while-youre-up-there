@@ -80,7 +80,7 @@ Shader "WYUT/World"
                 // light from the sky, from the haze at the sides and bounced off the ground
                 half3 amb = lerp(_Horizon.rgb*.62+_Glow.rgb*.10*saturate(dot(n.xz, _SunDir.xz)*.5+.5), _Zenith.rgb*1.05+_Horizon.rgb*.22, saturate(n.y)); amb = lerp(amb, _Ground.rgb*.75+_SunCol.rgb*.055, saturate(-n.y)); c += dif*amb*occ;
                 float3 r = reflect(-view, n); half3 env = lerp(SkyBase(r), amb, saturate(rough*1.4)); half fr = Pow4(1-nv)*(1-rough*.8); c += env*(f0+(1-f0)*fr*.6)*occ*lerp(.5, 1, smooth);
-                float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*_BulbCol.a*saturate(dot(n, tb/bd)*.75+.25)/(1+bd*bd*.0011)*(1-smoothstep(_Bulb.w*.5, _Bulb.w, bd));
+                float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*saturate(dot(n, tb/bd)*.7+.3)*Lamp(bd);
                 c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(Haze(c, i.ws), 1);
             }
             ENDHLSL

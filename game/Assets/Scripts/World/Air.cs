@@ -17,7 +17,7 @@ namespace WYUT
         };
         public float T { get; private set; } = -1; public Vector3 SunDir; public Color Sun; public float Flash; public Light Lamp; public float Dusk; static readonly int[] Id = System.Array.ConvertAll(new[] { "_SunDir", "_SunCol", "_Zenith", "_Horizon", "_Glow", "_Ground", "_CloudCol", "_CloudDark", "_AirP", "_Bulb", "_BulbCol" }, Shader.PropertyToID);
         public Air(Light lamp) { Lamp = lamp; Bulb(Vector3.zero, 0); }
-        public void Bulb(Vector3 at, float power, float reach = 420) { Shader.SetGlobalVector(Id[9], new Vector4(at.x, at.y, at.z, reach)); Shader.SetGlobalVector(Id[10], new Vector4(1, .80f, .52f, power)); }
+        public void Bulb(Vector3 at, float power, float reach = 1400) { Shader.SetGlobalVector(Id[9], new Vector4(at.x, at.y, at.z, reach)); Shader.SetGlobalVector(Id[10], new Vector4(1, .60f, .24f, power)); }
         public void Set(float t)
         {
             T = t; int i = 0; while (i < Looks.Length - 2 && t > Looks[i + 1].At) i++; ref var a = ref Looks[i]; ref var b = ref Looks[i + 1]; float k = Mathf.Clamp01((t - a.At) / (b.At - a.At)); k = k * k * (3 - 2 * k); bool night = i == Looks.Length - 2; float fl = Flash;

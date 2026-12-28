@@ -10,7 +10,7 @@ namespace WYUT
     {
         readonly Game G; public float Work; public int Side = -1; public bool Near; public Hand At; readonly Transform old, big, small; Vector3 dropV; float dropT = -1; Transform dropping; float soundT; float whine;
         public static readonly float[] Need = { 3, 2.6f, 1.5f, 3.6f };
-        public Job(Game g) { G = g; Transform B(string n, uint c = 0) { var t = new GameObject(n).transform; t.SetParent(g.Root, false); Kit.Spawn(n == "big" ? "bulb_big" : "bulb", t, g.W.Solid, c); t.gameObject.SetActive(false); return t; } old = B("old"); big = B("big"); small = B("small"); g.S.Dad.Busy = Busy; }
+        public Job(Game g) { G = g; Transform B(string n, uint c = 0) { var t = new GameObject(n).transform; t.SetParent(g.Root, false); t.localScale = Vector3.one * 1.7f; Kit.Spawn(n == "big" ? "bulb_big" : "bulb", t, g.W.Solid, c); t.gameObject.SetActive(false); return t; } old = B("old"); big = B("big"); small = B("small"); g.S.Dad.Busy = Busy; }
         /// <summary>The hand is being used for something better than holding on.</summary>
         bool Busy(Hand h)
         {
