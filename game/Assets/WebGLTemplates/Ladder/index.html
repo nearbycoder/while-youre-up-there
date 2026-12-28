@@ -156,6 +156,10 @@ html, body { margin: 0; height: 100%; background: #14130F; color: #FFFDF5; overf
   ["touchend", "pointerup", "mousedown", "keydown"].forEach(function (n) { window.addEventListener(n, wake, true); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); else horns.forEach(function (c) { if (c.state === "running") c.suspend(); }); });
 
+  // Browsers refuse to hold the mouse for a moment after Esc. That is no error worth a message box: the next click asks again.
+  var hold = Element.prototype.requestPointerLock;
+  if (hold) Element.prototype.requestPointerLock = function () { var p = hold.apply(this, arguments); return p && p.catch ? p.catch(function (e) { console.warn("mouse not held: " + e.message); }) : p; };
+
   // ---------------------------------------------------------------- a phone held upright shows "turn it sideways", and the game waits underneath instead of being lost there
   var raf = window.requestAnimationFrame.bind(window), tall = window.matchMedia ? matchMedia("(orientation: portrait) and (pointer: coarse)") : { matches: false }, waiting = [];
   window.requestAnimationFrame = function (f) { if (!running || !tall.matches) return raf(f); waiting.push(f); return 0; };

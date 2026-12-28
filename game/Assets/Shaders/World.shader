@@ -17,7 +17,8 @@ Shader "WYUT/World"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "World.hlsl"
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 os : TEXCOORD1; half3 n : TEXCOORD2; half3 on : TEXCOORD3; half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; half shut : TEXCOORD6; };
+            // centroid: where a wire covers only a corner of a pixel, the middle of the pixel lies far outside the triangle, and what is worked out there can be no number at all
+            struct V { float4 cs : SV_POSITION; centroid float3 ws : TEXCOORD0; centroid float3 os : TEXCOORD1; centroid half3 n : TEXCOORD2; centroid half3 on : TEXCOORD3; centroid half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; centroid half shut : TEXCOORD6; };
             V vert(Attributes v) { V o; o.ws = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); o.cs = TransformWorldToHClip(o.ws); o.os = v.pos; o.on = v.nor.xyz; o.n = TransformObjectToWorldNormal(v.nor.xyz); o.shut = v.nor.w; o.col = half4(v.col.rgb*(v.col.rgb*(v.col.rgb*.305306011+.682171111)+.012522878), v.col.a); o.mat = v.mat; return o; }
             //                                grass asph conc brick siding shing iron rust wood rock snow castle dirt bark fabric plaster
             static const half TILE[16] = { 2.6, 3.0, 3.2, 1.9, 2.0, 2.2, 1.6, 2.2, 1.5, 6.5, 5.0, 3.4, 3.0, 1.2, .35, 2.4 };
@@ -86,7 +87,7 @@ Shader "WYUT/World"
                 if (_Rim > 0) { half e = pow(1-nv, 3); half3 lit = _SunCol.rgb*(.25+.75*sh)*saturate(dot(n, _SunDir.xyz)*.6+.5)*.42+_Horizon.rgb*.30; c += _Rim*e*lit*(.35+.65*sqrt(max(alb, 1e-4)))*occ; }
                 c += dif*Caustic(i.ws, on, nl)*sun*occ; if (i.ws.y < _WetY.z) c = lerp(half3(.012, .075, .085)*(_SunCol.rgb*.3+_Zenith.rgb*.8), c, exp(i.ws.y*half3(1.1, .62, .55))); // the sea swallows what is deep in it
                 float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*lerp(saturate(dot(n, tb/bd)*.55+.45), .72+.28*n.y, smoothstep(30, 130, bd))*(1+1.5*smoothstep(50, 150, bd))*Lamp(bd)*(.45+.55*occ);
-                c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(Haze(c, i.ws), 1);
+                c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(min(max(Haze(c, i.ws), 0), 90), 1);
             }
             ENDHLSL
         }
