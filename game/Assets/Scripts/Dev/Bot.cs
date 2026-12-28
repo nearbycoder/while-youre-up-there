@@ -36,10 +36,15 @@ namespace WYUT
         public IEnumerator WaitFor(System.Func<bool> ok, string what = "the right moment", float max = 80, float pitch = 0, float? face = null) { Say("wait for " + what); I.Move = Vector2.zero; while (!ok()) { Tilt(pitch); if (face != null) Turn(face.Value); if (Over(max, "gave up waiting")) yield break; yield return null; } }
         /// <summary>Walk to a spot on something that is moving, and stay on it.</summary>
         public IEnumerator WalkOn(Mover m, Vector3 local, float tol = .2f, float pitch = 0, float max = 20, bool run = false, float? face = null) { Say($"walk on {m.Name} to {local:F1}"); I.Heave = run; while (true) { var p = m.Rb.position + m.Rb.rotation * local; var d = Flat(p - D.Pos); if (d.magnitude < tol) break; Turn(face ?? YawTo(p)); Tilt(pitch); Steer(d, run ? 1 : Mathf.Clamp(d.magnitude / .8f, .3f, 1)); if (Over(max, "did not arrive")) yield break; yield return null; } I.Move = Vector2.zero; I.Heave = false; }
+        /// <summary>Is the ladder pointing where he looks yet?</summary>
+        bool Lined() => D.Held == 0 || Vector3.Dot(A.Up * D.End, Quaternion.Euler(-Mathf.Clamp(I.Pitch * 1.22f + 13, -88, 89), I.Yaw, 0) * Vector3.forward) > .96f && A.Rb.angularVelocity.magnitude < .5f;
         /// <summary>Hold the ladder at an angle, facing a way.</summary>
-        public IEnumerator Face(float yaw, float pitch = 0, float max = 3) { Say("turn"); while (!Facing(yaw) || Mathf.Abs(I.Pitch - pitch) > 2) { Turn(yaw, 200); Tilt(pitch); I.Move = Vector2.zero; if (S.Time - limit > max) break; yield return null; } }
+        public IEnumerator Face(float yaw, float pitch = 0, float max = 4) { Say("turn"); while (!Facing(yaw) || Mathf.Abs(I.Pitch - pitch) > 2 || !Lined()) { Turn(yaw, 200); Tilt(pitch); I.Move = Vector2.zero; if (S.Time - limit > max) break; yield return null; } }
         /// <summary>WalkOn for something that is only known once it has come.</summary>
         public IEnumerator Board(System.Func<Mover> which, Vector3 local, float face) { yield return WalkOn(which(), local, .2f, 0, 6, false, face); }
+        /// <summary>Round and round. Degrees from north, clockwise.</summary>
+        public IEnumerator Spiral(Vector3 c, float r, float from, float to, float y) { for (float a = from; a < to; a += 12) { float q = a * Mathf.Deg2Rad; yield return WalkTo(new Vector3(c.x + Mathf.Sin(q) * r, y, c.z + Mathf.Cos(q) * r), .3f, false, a + 84, 10, 6); if (Fail != null) yield break; } }
+        public IEnumerator Seg_(World w) { var a = new Vector3(-34.1f, 131.8f, 217.4f); var b = new Vector3(-34.1f, 131.8f, 221.6f); yield return PickUp(); yield return Bridge(a, b); yield return Cross(b, .9f); yield return Retrieve(b, Vector3.forward); }
         public Vector3 D0 => D.Pos;
         /// <summary>Along the arm of a crane, out or in: the end that is nearest us is either end, so the sign comes from where we stand.</summary>
         public IEnumerator Ride(Mover m, float from) { var l = Quaternion.Inverse(m.Rb.rotation) * (D.Pos - m.Rb.position); float s = from > 0 ? Mathf.Sign(l.x) : Mathf.Abs(Mathf.DeltaAngle((m.Rb.rotation * Vector3.right).x >= 0 ? 0 : 180, 0)) < 90 ? 1 : -1; if (from > 0) { yield return WalkOn(m, new Vector3(s * 8.6f, 0, 0), .25f); yield return WalkOn(m, Vector3.zero, .15f); } else { yield return WalkOn(m, new Vector3(s * 4, 0, 0), .3f); yield return WalkOn(m, new Vector3(s * 9.4f, 0, 0), .3f); } }
@@ -55,7 +60,7 @@ namespace WYUT
         float Grip => (D.L.Along(A) + D.R.Along(A)) / 2; float FromBack => D.End > 0 ? Grip : A.Length - Grip;
         /// <summary>Shuffle the hands until they are this far from the end that points backwards.</summary>
         public IEnumerator GripAt(float fromBack) { Say($"grip at {fromBack:F1}"); while (Mathf.Abs(FromBack - fromBack) > .2f) { I.Shuffle = FromBack < fromBack ? 1 : -1; if (D.Held < 2 && Over(3, "lost the grip")) yield break; if (Over(9, "could not shuffle")) yield break; yield return null; } I.Shuffle = 0; }
-        public IEnumerator Level(float pitch = 0) { Say("level"); while (true) { Tilt(pitch); I.Move = Vector2.zero; if (Mathf.Abs(I.Pitch - pitch) < 1 && A.Rb.angularVelocity.magnitude < .35f) break; if (S.Time - limit > 2.5f) break; yield return null; } }
+        public IEnumerator Level(float pitch = 0) { Say("level"); while (true) { Tilt(pitch); I.Move = Vector2.zero; if (Mathf.Abs(I.Pitch - pitch) < 1 && Lined()) break; if (S.Time - limit > 2.5f) break; yield return null; } }
         public IEnumerator Extend(float to) { Say($"extend to {to:F1}"); while (Mathf.Abs(A.Ext - to) > .03f) { I.Extend = A.Ext < to ? 1 : -1; if (Over(6, "ladder would not slide")) yield break; yield return null; } I.Extend = 0; }
 
         /// <summary>Stand the ladder against an edge. edge: a point on the lip; dir: flat, towards the wall; ground: height of the floor here.</summary>
@@ -88,13 +93,13 @@ namespace WYUT
         }
         /// <summary>Lay the ladder across a gap. from: the near lip, to: the far lip.</summary>
         Vector3? Lip;
-        public IEnumerator Bridge(Vector3 from, Vector3 to)
+        public IEnumerator Bridge(Vector3 from, Vector3 to, float most = 1.2f)
         {
             Lip = from;
             // Like a drawbridge: feet at the lip, straight up, then let it fall away from you.
             var dir = Flat(to - from).normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, gap = Flat(to - from).magnitude; yield return WalkTo(Flat(from) - dir * 1.6f, .15f, false, null, 25); yield return GripAt(1.25f); Say("bridge: raise");
             while (true) { Turn(yaw, 160); Tilt(60, 90); if (Mathf.Abs(Mathf.DeltaAngle(I.Yaw, yaw)) < 1 && A.Up.y * D.End > .95f && A.Rb.angularVelocity.magnitude < .3f) break; if (Over(7, "could not raise it")) yield break; yield return null; }
-            float back = Mathf.Clamp(Ladder.Section + Ladder.MaxExt - gap - .45f, .5f, 1.2f); yield return Extend(Mathf.Clamp(gap + back + .5f - Ladder.Section, 0, Ladder.MaxExt)); yield return GripAt(1.25f); yield return WalkTo(Flat(from) - dir * (back + .3f), .08f, false, yaw, 60, 6); yield return Ground(); Say("bridge: let it fall");
+            float back = Mathf.Min(most, Mathf.Clamp(Ladder.Section + Ladder.MaxExt - gap - .45f, .5f, 1.2f)); yield return Extend(Mathf.Clamp(gap + back + .5f - Ladder.Section, 0, Ladder.MaxExt)); yield return GripAt(1.25f); yield return WalkTo(Flat(from) - dir * (back + .3f), .08f, false, yaw, 60, 6); yield return Ground(); Say("bridge: let it fall");
             while (true) { Tilt(-40, 75); I.Move = new Vector2(0, 0); if (S.Time - limit > .6f && D.Held == 0) I.Left = I.Right = false; if (S.Time - limit > .8f && A.SinceTouch < .05f && Mathf.Abs(A.Up.y) < .25f && A.Rb.angularVelocity.magnitude < .3f) break; if (S.Time - limit > 3.5f) break; yield return null; }
             I.Left = I.Right = false; yield return Wait(.8f);
         }

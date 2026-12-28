@@ -66,7 +66,7 @@ namespace WYUT
         }
         void Check(Hand h)
         {
-            var at = h.World(Lad); float d = Vector3.Distance(at, ShoulderAt(h.Side)); float f = h.J ? h.J.currentForce.magnitude : 0; h.Strain = Mathf.Lerp(h.Strain, f, .2f); bool far = d > (Grounded && at.y < Rb.position.y + .9f ? 1.95f : 1.4f);
+            var at = h.World(Lad); float d = Vector3.Distance(at, ShoulderAt(h.Side)); float f = h.J ? h.J.currentForce.magnitude : 0; h.Strain = Mathf.Lerp(h.Strain, f, .2f); bool far = d > (SinceGround < .3f && (at.y < Rb.position.y + .9f || h.Since < 1.3f) ? 1.95f : 1.4f);
             if (far || h.Strain > 3000 * GripScale * Strength || h.OnLedge && h.Body && !h.Body.gameObject.activeInHierarchy) { LetGo(h); h.Cool = .3f; h.Torn = true; On?.Invoke("slip", f); }
         }
         bool HigherRung() { float left = -9; bool up = Lad.Up.y >= 0; foreach (var h in Hands) if (h.OnLadder) { float l = up ? Lad.Length - h.Along(Lad) : h.Along(Lad); left = left < -8 ? l : Mathf.Min(left, l); } return left > .38f; }
@@ -118,7 +118,7 @@ namespace WYUT
         void Posture()
         {
             if (Held == 0) { Climb = false; return; }
-            if (Climb) { if (Grounded && !OnLadder && (In.Move.y < -.5f || In.Shuffle != 0 && In.Move.y < .1f || In.Extend == 0 && Vector3.Distance(Lad.Mid, setMid) > .9f || !Planted)) Climb = false; else if (!Grounded && !Planted && Lad.SinceTouch > .3f) Climb = false; }
+            if (Climb) { if (Grounded && !OnLadder && (In.Move.y < -.5f || In.Shuffle != 0 && In.Move.y < .1f || In.Extend == 0 && Vector3.Distance(Lad.Mid, setMid) > .9f || !Planted || Mathf.Abs(Lad.Up.y) < .4f)) Climb = false; else if (!Grounded && !Planted && Lad.SinceTouch > .3f) Climb = false; }
             else if (!Grounded && Planted) { Climb = true; setMid = Lad.Mid; }
             else if (Grounded && !OnLadder && Lad.Leaning > .22f && In.Move.y > .1f && In.Pitch > -30) { Climb = true; setMid = Lad.Mid; } // he put it up himself and never let go
         }
@@ -138,8 +138,8 @@ namespace WYUT
         }
         void StepUp(Vector3 dir)
         {
-            var p = Rb.position; if (!Physics.SphereCast(p + new Vector3(0, .14f, 0), .09f, dir, out var h, Radius + .16f, Lay.Solid, QueryTriggerInteraction.Ignore) || h.normal.y > .55f) return;
-            var o = p + dir * (Radius + .14f) + new Vector3(0, .5f, 0); if (Physics.CheckSphere(o + new Vector3(0, .1f, 0), .1f, Lay.Solid, QueryTriggerInteraction.Ignore) || !Physics.Raycast(o, Vector3.down, out var t, .5f, Lay.Solid, QueryTriggerInteraction.Ignore) || t.normal.y < .7f) return; float up = t.point.y - p.y; if (up < .02f || up > .42f) return;
+            int mask = Held == 0 && Mathf.Abs(Lad.Up.y) < .7f ? Lay.Stand : Lay.Solid; var p = Rb.position; if (!Physics.SphereCast(p + new Vector3(0, .14f, 0), .09f, dir, out var h, Radius + .16f, mask, QueryTriggerInteraction.Ignore) || h.normal.y > .55f) return;
+            var o = p + dir * (Radius + .14f) + new Vector3(0, .5f, 0); if (Physics.CheckSphere(o + new Vector3(0, .1f, 0), .1f, Lay.Solid, QueryTriggerInteraction.Ignore) || !Physics.Raycast(o, Vector3.down, out var t, .5f, mask, QueryTriggerInteraction.Ignore) || t.normal.y < .7f && t.collider.gameObject.layer != Lay.Ladder) return; float up = t.point.y - p.y; if (up < .02f || up > .42f) return;
             var v = Rb.linearVelocity; float need = Mathf.Sqrt(2 * 9.81f * (up + .05f)); if (v.y < need) { v.y = Mathf.Min(need, v.y + 1.1f); Rb.linearVelocity = v; }
         }
         void Jump()
