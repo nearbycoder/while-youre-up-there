@@ -26,6 +26,14 @@ def flat(ch):
             if abs(c[0][0] - c[-1][0]) + abs(c[0][1] - c[-1][1]) <= 3: c.pop()
             if len(c) > 2: out.append(c)
     return out
+def thin(c, tol):
+    # Douglas-Peucker round a ring, from its two furthest corners
+    def cut(q):
+        if len(q) < 3: return q
+        (ax, ay), (bx, by) = q[0], q[-1]; L = ((bx - ax) ** 2 + (by - ay) ** 2) ** .5 or 1; d = [abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / L for x, y in q[1:-1]]; m = max(range(len(d)), key=d.__getitem__)
+        return [q[0], q[-1]] if d[m] < tol else cut(q[:m + 2])[:-1] + cut(q[m + 1:])
+    j = max(range(len(c)), key=lambda i: (c[i][0] - c[0][0]) ** 2 + (c[i][1] - c[0][1]) ** 2)
+    return cut(c[:j + 1])[:-1] + cut(c[j:] + c[:1])[:-1]
 area = lambda c: sum(c[i - 1][0] * c[i][1] - c[i][0] * c[i - 1][1] for i in range(len(c))) / 2
 def inside(p, c):
     r = False
@@ -36,7 +44,7 @@ def inside(p, c):
 P, C, G = [], [], []                                                  # points; contours: start, count, is a hole of the one before; glyphs: char, advance, first contour, count
 for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&'.,-#$/:%+":
     if ord(ch) not in cm: print('no', ch); continue
-    cs = flat(ch); cs.sort(key=lambda c: -abs(area(c))); outs = []
+    cs = [q for q in (thin(c, cap * .009) for c in flat(ch)) if len(q) > 2]; cs.sort(key=lambda c: -abs(area(c))); outs = []
     for c in cs:
         for o in outs:
             if inside(c[0], o[0]): o.append(c); break

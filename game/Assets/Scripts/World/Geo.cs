@@ -47,7 +47,7 @@ namespace WYUT
         }
         public static void Pour(Buf b, string name, string node, Matrix4x4 x, uint paint, Func<Vector3, string, Mat, Mat> dye = null)
         {
-            bool flip = x.determinant < 0; foreach (var p in Load(name)) { if (node != null && p.Node != node) continue; var mt = Mat.By.TryGetValue(p.Mat, out var q) ? q : Mat.By["pink"]; if (p.Mat == "paint" && paint != 0) mt = mt.Tint(Mat.Rgb(paint)); int o = b.NV; for (int i = 0; i < p.P.Length; i++) { var m = p.Dye != null ? Dyed(mt, p.Dye[i]) : mt; b.Add(x.MultiplyPoint3x4(p.P[i]), x.MultiplyVector(p.N[i]).normalized, dye != null ? dye(p.P[i], p.Mat, m) : m, p.Shade[i]); } for (int i = 0; i < p.I.Length; i += 3) b.Tri(o + p.I[i], o + p.I[i + (flip ? 2 : 1)], o + p.I[i + (flip ? 1 : 2)]); }
+            bool flip = x.determinant < 0; foreach (var p in Load(name)) { if (node != null && p.Node != node) continue; var mt = Mat.By.TryGetValue(p.Mat, out var q) ? q : Mat.By["pink"]; if (p.Mat.StartsWith("paint") && paint != 0 || p.Mat == "petal" && paint != 0 && name == "flowers") mt = mt.Tint(Mat.Rgb(paint)); int o = b.NV; for (int i = 0; i < p.P.Length; i++) { var m = p.Dye != null ? Dyed(mt, p.Dye[i]) : mt; b.Add(x.MultiplyPoint3x4(p.P[i]), x.MultiplyVector(p.N[i]).normalized, dye != null ? dye(p.P[i], p.Mat, m) : m, p.Shade[i]); } for (int i = 0; i < p.I.Length; i += 3) b.Tri(o + p.I[i], o + p.I[i + (flip ? 2 : 1)], o + p.I[i + (flip ? 1 : 2)]); }
         }
         static Dictionary<int, (string node, float w)> type;
         /// <summary>Raised lettering: centred on p, h tall, facing q's forward.</summary>

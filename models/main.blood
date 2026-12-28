@@ -24,10 +24,6 @@ priv fn make(name: str) -> Option<Model> {
     if name == "grill" { return .Some(grill()) }
     if name == "gnome" { return .Some(gnome()) }
     if name == "flamingo" { return .Some(flamingo()) }
-    if name == "oak" { return .Some(hedgehog_tree(0u32)) }
-    if name == "oak_far" { return .Some(hedgehog_tree(3u32)) }
-    if name == "pine" { return .Some(hedgehog_tree(1u32)) }
-    if name == "pine_snow" { return .Some(hedgehog_tree(2u32)) }
     if name == "rock0" { return .Some(rock(0u64)) }
     if name == "rock1" { return .Some(rock(1u64)) }
     if name == "rock2" { return .Some(rock(2u64)) }
@@ -42,9 +38,36 @@ priv fn make(name: str) -> Option<Model> {
     if name == "gargoyle" { return .Some(gargoyle()) }
     if name == "letters" { return .Some(letters()) }
     if name == "duck" { return .Some(duck()) }
+    if name == "oak" { return .Some(oak(false)) }
+    if name == "oak_far" { return .Some(oak(true)) }
+    if name == "pine" { return .Some(pine(false)) }
+    if name == "pine_snow" { return .Some(pine(true)) }
+    if name == "bush" { return .Some(bush(0u32)) }
+    if name == "hedge" { return .Some(bush(1u32)) }
+    if name == "tuft" { return .Some(tuft()) }
+    if name == "flowers" { return .Some(flowers()) }
+    if name == "snowman" { return .Some(snowman()) }
+    if name == "window" { return .Some(window_house()) }
+    if name == "window_city" { return .Some(window_city()) }
+    if name == "door" { return .Some(door()) }
+    if name == "post" { return .Some(post()) }
+    if name == "fence" { return .Some(fence()) }
+    if name == "hvac" { return .Some(hvac()) }
+    if name == "vent" { return .Some(vent()) }
+    if name == "tank" { return .Some(tank()) }
+    if name == "crate" { return .Some(crate_()) }
+    if name == "pallet" { return .Some(pallet()) }
+    if name == "awning" { return .Some(awning()) }
+    if name == "bench" { return .Some(bench()) }
+    if name == "bin" { return .Some(bin()) }
+    if name == "lights" { return .Some(lights()) }
+    if name == "torch" { return .Some(torch()) }
+    if name == "shield" { return .Some(shield()) }
+    if name == "bollard" { return .Some(bollard()) }
+    if name == "lifering" { return .Some(lifering()) }
     .None
 }
-priv const ALL: [str; 40] = ["doug", "gary", "pam", "ladder_base", "ladder_fly", "car", "wagon", "pickup", "van", "bus", "bulb", "bulb_big", "phone", "beer", "lawnchair", "streetlamp", "hydrant", "mailbox", "sawhorse", "grill", "gnome", "flamingo", "oak", "oak_far", "pine", "pine_snow", "rock0", "rock1", "rock2", "dish", "gondola", "coaster", "container", "chairlift", "hook", "barrel", "cone", "gargoyle", "duck", "letters"]
+priv const ALL: [str; 63] = ["doug", "gary", "pam", "ladder_base", "ladder_fly", "car", "wagon", "pickup", "van", "bus", "bulb", "bulb_big", "phone", "beer", "lawnchair", "streetlamp", "hydrant", "mailbox", "sawhorse", "grill", "gnome", "flamingo", "oak", "oak_far", "pine", "pine_snow", "rock0", "rock1", "rock2", "dish", "gondola", "coaster", "container", "chairlift", "hook", "barrel", "cone", "gargoyle", "duck", "letters", "bush", "hedge", "tuft", "flowers", "snowman", "window", "window_city", "door", "post", "fence", "hvac", "vent", "tank", "crate", "pallet", "awning", "bench", "bin", "lights", "torch", "shield", "bollard", "lifering"]
 
 pub fn main() -> u8 {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {

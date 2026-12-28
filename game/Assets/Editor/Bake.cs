@@ -16,7 +16,7 @@ public static class Bake
     class Raw { public string Node, Mat; public Vector3[] P, N; public uint[] D; public int[] I; public float[] A; public Vector3[] Wp; }
     static string Src => Path.GetFullPath(Application.dataPath + "/../../build/models"); static string Dst => Application.dataPath + "/Resources/Models/";
     /// <summary>Hanging things have no ground under them; these stand on it.</summary>
-    static readonly HashSet<string> Air_ = new() { "gondola", "chairlift", "hook", "dish", "bulb", "bulb_big", "phone", "doug", "gary", "pam", "ladder_base", "ladder_fly", "coaster", "letters" }, Bare = new() { "letters" };
+    static readonly HashSet<string> Air_ = new() { "gondola", "chairlift", "hook", "dish", "bulb", "bulb_big", "phone", "doug", "gary", "pam", "ladder_base", "ladder_fly", "coaster", "letters", "window", "window_city", "crate", "torch", "shield", "lifering", "awning" }, Bare = new() { "letters" };
 
     public static void Models() { var n = Shot.Arg("-names"); foreach (var s in n != null ? n.Split(',') : Directory.GetFiles(Src, "*.bsm").Select(Path.GetFileNameWithoutExtension)) One(s); AssetDatabase.Refresh(); }
     static void One(string name)
@@ -48,6 +48,8 @@ public static class Bake
         Physics.SyncTransforms(); var qp = new QueryParameters(~0, false, QueryTriggerInteraction.Ignore, true); float L = reach * k;
         foreach (var p in parts)
         {
+            // leaves cast their shadows in the dye; rays would only find each other
+            if (p.Mat is "leaves" or "needles" or "fluff" or "blades" or "petal") { for (int i = 0; i < p.A.Length; i++) p.A[i] = .06f; continue; }
             int n = p.P.Length; var cm = new NativeArray<RaycastCommand>(n * 64, Allocator.TempJob); var hit = new NativeArray<RaycastHit>(n * 64, Allocator.TempJob);
             // a bar only has corners at its ends, and those are usually stuck into something; so each corner looks out from a little way along the faces it belongs to
             var mid = new Vector3[n]; var many = new int[n]; for (int i = 0; i < p.I.Length; i += 3) { var c = (p.P[p.I[i]] + p.P[p.I[i + 1]] + p.P[p.I[i + 2]]) / 3; for (int a = 0; a < 3; a++) { mid[p.I[i + a]] += c; many[p.I[i + a]]++; } }
