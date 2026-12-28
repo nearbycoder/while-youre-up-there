@@ -1,0 +1,539 @@
+{
+"l": [
+{
+"id": "wife_early_0",
+"who": "wife",
+"text": "Hey, while you're up there, can you check the gutters?"
+},
+{
+"id": "wife_early_1",
+"who": "wife",
+"text": "Are you still working on that?"
+},
+{
+"id": "wife_early_2",
+"who": "wife",
+"text": "It's just the one bulb, right?"
+},
+{
+"id": "wife_early_3",
+"who": "wife",
+"text": "Do we need milk? I'm asking because you've been out a while."
+},
+{
+"id": "wife_early_4",
+"who": "wife",
+"text": "I told my sister five minutes, so."
+},
+{
+"id": "wife_early_5",
+"who": "wife",
+"text": "Did you take the good ladder? Don't scratch the good ladder."
+},
+{
+"id": "wife_early_6",
+"who": "wife",
+"text": "The kids want to know where you are. I said the roof. Is it the roof?"
+},
+{
+"id": "wife_early_7",
+"who": "wife",
+"text": "Honey, there's a man on the news climbing a billboard. He has your shorts."
+},
+{
+"id": "wife_mid_0",
+"who": "wife",
+"text": "My dad said he could've done it."
+},
+{
+"id": "wife_mid_1",
+"who": "wife",
+"text": "Do you want me to call someone?"
+},
+{
+"id": "wife_mid_2",
+"who": "wife",
+"text": "I put your dinner in the microwave. And then I ate it."
+},
+{
+"id": "wife_mid_3",
+"who": "wife",
+"text": "Are you at a carnival? I can hear a carnival."
+},
+{
+"id": "wife_mid_4",
+"who": "wife",
+"text": "Is that a boat? Doug, why is there a boat?"
+},
+{
+"id": "wife_mid_5",
+"who": "wife",
+"text": "I found another ladder in the garage. It's taller. Should I have said something?"
+},
+{
+"id": "wife_mid_6",
+"who": "wife",
+"text": "I watched a video. The man in the video did it in forty seconds."
+},
+{
+"id": "wife_mid_7",
+"who": "wife",
+"text": "You left the porch light on. Well. That's sort of the whole thing, isn't it."
+},
+{
+"id": "wife_high_0",
+"who": "wife",
+"text": "You sound windy."
+},
+{
+"id": "wife_high_1",
+"who": "wife",
+"text": "Okay, I'm going up to bed. Don't wake me when you come in."
+},
+{
+"id": "wife_high_2",
+"who": "wife",
+"text": "I'm looking at it right now and it's still off."
+},
+{
+"id": "wife_high_3",
+"who": "wife",
+"text": "The power company called. They said there's a man on their tower. I said I'd ask."
+},
+{
+"id": "wife_high_4",
+"who": "wife",
+"text": "If it's too hard, just say it's too hard."
+},
+{
+"id": "wife_high_5",
+"who": "wife",
+"text": "Bring a jacket next time."
+},
+{
+"id": "wife_again_0",
+"who": "wife",
+"text": "You hung up on me."
+},
+{
+"id": "wife_again_1",
+"who": "wife",
+"text": "I think we got cut off. You were saying nothing."
+},
+{
+"id": "wife_again_2",
+"who": "wife",
+"text": "Me again."
+},
+{
+"id": "wife_fall_0",
+"who": "wife",
+"text": "I heard yelling. Was that you?"
+},
+{
+"id": "wife_fall_1",
+"who": "wife",
+"text": "Something metal just went past the kitchen window."
+},
+{
+"id": "wife_fall_2",
+"who": "wife",
+"text": "Were you just on the roof next door? And then not?"
+},
+{
+"id": "wife_fall_3",
+"who": "wife",
+"text": "That sounded expensive."
+},
+{
+"id": "wife_bulb_0",
+"who": "wife",
+"text": "Oh, perfect! Can you bring the ladder back down?"
+},
+{
+"id": "wife_end_0",
+"who": "wife",
+"text": "You're back! That took a while. Oh. While you're down there, the garage light's out too."
+},
+{
+"id": "gary_hello_0",
+"who": "gary",
+"text": "Evening, neighbor."
+},
+{
+"id": "gary_hello_1",
+"who": "gary",
+"text": "Oh, hey Doug. Lightbulb, huh."
+},
+{
+"id": "gary_hello_2",
+"who": "gary",
+"text": "Beautiful night for it."
+},
+{
+"id": "gary_hello_3",
+"who": "gary",
+"text": "Took the stairs. You know there's stairs, right?"
+},
+{
+"id": "gary_hello_4",
+"who": "gary",
+"text": "I'd offer you a beer, but you've got your hands full."
+},
+{
+"id": "gary_hello_5",
+"who": "gary",
+"text": "Didn't see you there. That's a lie, I've been watching the whole time."
+},
+{
+"id": "gary_watch_0",
+"who": "gary",
+"text": "Little more to the left."
+},
+{
+"id": "gary_watch_1",
+"who": "gary",
+"text": "You know they make taller ladders."
+},
+{
+"id": "gary_watch_2",
+"who": "gary",
+"text": "I'd have gone the other way."
+},
+{
+"id": "gary_watch_3",
+"who": "gary",
+"text": "Careful."
+},
+{
+"id": "gary_watch_4",
+"who": "gary",
+"text": "That's going to slide."
+},
+{
+"id": "gary_watch_5",
+"who": "gary",
+"text": "Three points of contact, Doug. That's one."
+},
+{
+"id": "gary_watch_6",
+"who": "gary",
+"text": "You want your feet further out. No. Other further."
+},
+{
+"id": "gary_watch_7",
+"who": "gary",
+"text": "I had a ladder like that. Sold it."
+},
+{
+"id": "gary_watch_8",
+"who": "gary",
+"text": "Lefty loosey. That's for later."
+},
+{
+"id": "gary_watch_9",
+"who": "gary",
+"text": "Is that how you're holding it? No, no. You do you."
+},
+{
+"id": "gary_watch_10",
+"who": "gary",
+"text": "My cousin fell off one of those. He's fine. He's shorter."
+},
+{
+"id": "gary_fall_0",
+"who": "gary",
+"text": "Whoops."
+},
+{
+"id": "gary_fall_1",
+"who": "gary",
+"text": "Ooh. That's a long way."
+},
+{
+"id": "gary_fall_2",
+"who": "gary",
+"text": "And there he goes."
+},
+{
+"id": "gary_fall_3",
+"who": "gary",
+"text": "See, I'd have held on."
+},
+{
+"id": "gary_fall_4",
+"who": "gary",
+"text": "You were so close, too."
+},
+{
+"id": "gary_fall_5",
+"who": "gary",
+"text": "I'll see you when you get back up."
+},
+{
+"id": "gary_fall_6",
+"who": "gary",
+"text": "Gravity, huh."
+},
+{
+"id": "gary_fall_7",
+"who": "gary",
+"text": "Well, now you know where the bottom is."
+},
+{
+"id": "gary_ladder_0",
+"who": "gary",
+"text": "Your ladder's leaving."
+},
+{
+"id": "gary_ladder_1",
+"who": "gary",
+"text": "Oh, it's really going."
+},
+{
+"id": "gary_ladder_2",
+"who": "gary",
+"text": "You weren't using that, were you?"
+},
+{
+"id": "gary_ladder_3",
+"who": "gary",
+"text": "That's going to be somebody's ladder now."
+},
+{
+"id": "gary_ladder_4",
+"who": "gary",
+"text": "It'll stop. Eventually. Everything does."
+},
+{
+"id": "gary_places_0",
+"who": "gary",
+"text": "Welcome downtown. Watch the traffic. It isn't watching you."
+},
+{
+"id": "gary_places_1",
+"who": "gary",
+"text": "None of this is bolted down. I asked."
+},
+{
+"id": "gary_places_2",
+"who": "gary",
+"text": "You have to be this tall to ride. The ladder's fine. It's you."
+},
+{
+"id": "gary_places_3",
+"who": "gary",
+"text": "Harbor's on a mountain. I don't ask questions, Doug."
+},
+{
+"id": "gary_places_4",
+"who": "gary",
+"text": "They built this place to keep people with ladders out. That's a true fact."
+},
+{
+"id": "gary_places_5",
+"who": "gary",
+"text": "Cold up here. Good for the beer."
+},
+{
+"id": "gary_places_6",
+"who": "gary",
+"text": "Big metal pole, thunderstorm, big metal ladder. What do I know."
+},
+{
+"id": "gary_places_7",
+"who": "gary",
+"text": "Huh. You actually made it. That bulb's the wrong size, though."
+},
+{
+"id": "gary_end_0",
+"who": "gary",
+"text": "You know they've got LED ones now. Last twenty years."
+},
+{
+"id": "gary_hoa_0",
+"who": "gary",
+"text": "Got a complaint from the association. About all of this."
+},
+{
+"id": "gary_hoa_1",
+"who": "gary",
+"text": "Association says ladders can't be visible from the street."
+},
+{
+"id": "gary_hoa_2",
+"who": "gary",
+"text": "I'm supposed to measure something. I'm just going to look."
+},
+{
+"id": "walt_0",
+"who": "walt",
+"text": "In my day we stood on a chair."
+},
+{
+"id": "walt_1",
+"who": "walt",
+"text": "Put her back on. No. Actually, put me on with the ladder."
+},
+{
+"id": "walt_2",
+"who": "walt",
+"text": "I told her to marry the electrician."
+},
+{
+"id": "walt_3",
+"who": "walt",
+"text": "You're holding it wrong. I can hear it."
+},
+{
+"id": "pam_hello_0",
+"who": "pam",
+"text": "Occupational safety. Don't mind me."
+},
+{
+"id": "pam_hello_1",
+"who": "pam",
+"text": "I'm not here to stop you. I'm here to write it down."
+},
+{
+"id": "pam_note_0",
+"who": "pam",
+"text": "No helmet."
+},
+{
+"id": "pam_note_1",
+"who": "pam",
+"text": "No harness."
+},
+{
+"id": "pam_note_2",
+"who": "pam",
+"text": "Is that footwear closed at the heel? It is not enough."
+},
+{
+"id": "pam_note_3",
+"who": "pam",
+"text": "That is not a rated anchor point."
+},
+{
+"id": "pam_note_4",
+"who": "pam",
+"text": "Working at height. Considerable height."
+},
+{
+"id": "pam_note_5",
+"who": "pam",
+"text": "Standing on the top rung. It says not to. It's printed on the rung."
+},
+{
+"id": "pam_note_6",
+"who": "pam",
+"text": "That's a violation. That's also a violation."
+},
+{
+"id": "pam_note_7",
+"who": "pam",
+"text": "I've run out of form."
+},
+{
+"id": "doug_start_0",
+"who": "doug",
+"text": "Five minutes. In and out."
+},
+{
+"id": "doug_fall_0",
+"who": "doug",
+"text": "Oh no. No no no no no."
+},
+{
+"id": "doug_fall_1",
+"who": "doug",
+"text": "I'm fine. Nobody saw that."
+},
+{
+"id": "doug_fall_2",
+"who": "doug",
+"text": "Okay. That's okay."
+},
+{
+"id": "doug_fall_3",
+"who": "doug",
+"text": "My back."
+},
+{
+"id": "doug_fall_4",
+"who": "doug",
+"text": "I liked it up there."
+},
+{
+"id": "doug_lost_0",
+"who": "doug",
+"text": "Hey. Hey! Come back here."
+},
+{
+"id": "doug_lost_1",
+"who": "doug",
+"text": "Where are you going?"
+},
+{
+"id": "doug_lost_2",
+"who": "doug",
+"text": "That's my ladder."
+},
+{
+"id": "doug_lost_3",
+"who": "doug",
+"text": "Please don't. Please don't. Oh, it did."
+},
+{
+"id": "doug_up_0",
+"who": "doug",
+"text": "Ha! Still got it."
+},
+{
+"id": "doug_up_1",
+"who": "doug",
+"text": "That's my good knee."
+},
+{
+"id": "doug_up_2",
+"who": "doug",
+"text": "Look at that view. Don't look at that view."
+},
+{
+"id": "doug_up_3",
+"who": "doug",
+"text": "Nice and easy."
+},
+{
+"id": "doug_up_4",
+"who": "doug",
+"text": "Who puts a lightbulb up here?"
+},
+{
+"id": "doug_wrong_0",
+"who": "doug",
+"text": "It's the wrong size. Of course it's the wrong size."
+},
+{
+"id": "doug_wrong_1",
+"who": "doug",
+"text": "Other pocket. It's in the other pocket."
+},
+{
+"id": "doug_bulb_0",
+"who": "doug",
+"text": "Come on. Come on, little guy."
+},
+{
+"id": "doug_bulb_1",
+"who": "doug",
+"text": "Don't drop it. Don't you drop it."
+},
+{
+"id": "doug_done_0",
+"who": "doug",
+"text": "There. Five minutes."
+}
+]
+}

@@ -7,6 +7,7 @@ import sys, os, json, re, difflib, subprocess
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); RAW = f'{H}/../build/voice'; REF = f'{H}/voices'; OUT = f'{H}/../game/Assets/Resources/Voice'; sys.path.insert(0, H)
 from cast import CAST
+from ogg import ogg
 DESIGN, CLONE, EAR = 'mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16', 'mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16', 'mlx-community/whisper-large-v3-turbo'; SR = 24000
 norm = lambda s: re.sub(r'[^a-z0-9 ]', '', s.lower().replace("’", "'").replace('okay', 'ok')).split()
 def hear(a):
@@ -49,7 +50,7 @@ def master():
         p = f"{RAW}/{l['id']}.wav"
         if not os.path.exists(p): print('missing', l['id']); continue
         phone = l['who'] in ('wife', 'walt'); f = ('highpass=f=320,lowpass=f=3400,acompressor=threshold=-22dB:ratio=4:attack=4:release=80,volume=2dB,' if phone else 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=6:release=120,') + 'loudnorm=I=-17:TP=-1.5:LRA=7'
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', p, '-af', f, '-ar', '44100', '-ac', '1', '-c:a', 'libvorbis', '-q:a', '4', f"{OUT}/{l['id']}.ogg"], check=True)
+        ogg(p, f"{OUT}/{l['id']}.ogg", f)
 if __name__ == '__main__':
     os.makedirs(RAW, exist_ok=True); a = sys.argv[1:]
     cast() if a == ['cast'] else master() if a == ['master'] else record(a)

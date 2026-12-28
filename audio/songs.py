@@ -3,6 +3,7 @@
    ACESTEP=<ACE-Step-1.5 folder> python songs.py make [names]   two takes each -> ../build/songs/<name>-<take>.wav
    python songs.py master                                       -> ../game/Assets/Resources/Music/<name>.ogg"""
 import os, sys, json, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 H = os.path.dirname(os.path.abspath(__file__)); RAW = f'{H}/../build/songs'; OUT = f'{H}/../game/Assets/Resources/Music'; I = ', pure instrumental, no vocals'
 SONGS = {
  'title':   ('Instrumental warm golden hour folk, fingerpicked nylon guitar, soft whistled melody, light brushed drums, upright bass, gentle glockenspiel, calm, hopeful, slightly comic, suburban summer evening' + I, 84, 'G major', 90, None),
@@ -70,9 +71,10 @@ def make(names, takes=2):
             if r.success and r.audios: os.rename(r.audios[0]['path'], f); print('made', n, k, flush=True)
             else: print('failed', n, k, r.error, flush=True)
 def master():
+    from ogg import ogg
     os.makedirs(OUT, exist_ok=True); pick = json.load(open(f'{H}/songs.json')) if os.path.exists(f'{H}/songs.json') else {}
     for n in SONGS:
         f = f'{RAW}/{n}-{pick.get(n, 0)}.wav'
         if not os.path.exists(f): print('missing', n); continue
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f, '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,highpass=f=30,loudnorm=I=-18:TP=-1.5:LRA=11,areverse,silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=3,areverse,afade=t=in:d=.4', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3', '-map_metadata', '-1', f'{OUT}/{n}.ogg'], check=True); print(n)
+        ogg(f, f'{OUT}/{n}.ogg', 'silenceremove=start_periods=1:start_threshold=-50dB,highpass=f=30,loudnorm=I=-18:TP=-1.5:LRA=11,areverse,silenceremove=start_periods=1:start_threshold=-50dB,afade=t=in:d=3,areverse,afade=t=in:d=0.4', 2, .4); print(n)
 if __name__ == '__main__': make(sys.argv[2:]) if sys.argv[1:2] == ['make'] else master()

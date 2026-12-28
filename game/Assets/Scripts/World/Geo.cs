@@ -58,7 +58,8 @@ namespace WYUT
         public readonly Transform Root; public readonly bool Show, Static; readonly Dictionary<long, Buf> cells = new(); Transform cols; public int Layer; const float Cell = 40; public Matrix4x4 X = Matrix4x4.identity; public static int Boxes;
         /// <summary>Small things that stop being drawn from far away.</summary>
         public bool Small;
-        public Geo(Transform root, bool show, bool isStatic, int layer = Lay.World) { Root = root; Show = show; Static = isStatic; Layer = layer; cols = root; }
+        /// <summary>The pictures go under root, the colliders under solid (or root as well).</summary>
+        public Geo(Transform root, bool show, bool isStatic, int layer = Lay.World, Transform solid = null) { Root = root; Show = show; Static = isStatic; Layer = layer; cols = solid ? solid : root; }
         Buf At(Vector3 p) { p = X.MultiplyPoint3x4(p); long k = Static ? ((long)Mathf.FloorToInt(p.x / Cell) + 500) * 4000000 + ((long)Mathf.FloorToInt(p.y / Cell) + 500) * 2000 * 2 + (Mathf.FloorToInt(p.z / Cell) + 500) * 2 + (Small ? 1 : 0) : Small ? 1 : 0; if (!cells.TryGetValue(k, out var b)) cells[k] = b = new Buf(); return b; }
         public Buf Raw(Vector3 p) => At(p);
         static readonly Vector3[] Ax = { Vector3.right, Vector3.up, Vector3.forward };

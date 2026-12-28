@@ -1,0 +1,3 @@
+#!/bin/bash
+# Drives the real game without a window and takes its picture: tools/play.sh "new; skip; wait 2; shot start" [-res 1280x720] [-touch 1] [-nohud 1]   -> build/play/*.jpg      (build it first: tools/dev.sh)
+R="$(cd "$(dirname "$0")/.." && pwd)"; L="$R/build/logs/play-$$.log"; mkdir -p "$R/build/play" "$R/build/logs"; "$R/build/out/dev/Ladder.app/Contents/MacOS/While You're Up There" -batchmode -logFile "$L" -out "${OUT:-$R/build/play}" -do "$@" >/dev/null 2>&1; X=$?; grep -aE "^DEV|Exception|^Error" "$L" | awk '!s[$0]++' | head -${MAX:-50}; [ $X = 0 ] || grep -a -A8 -m1 "Exception" "$L"; echo "exit $X"; [ $X = 0 ] && rm -f "$L"

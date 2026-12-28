@@ -20,7 +20,7 @@ MonoBehaviour:
   Surface: {fileID: 18700000, guid: 8a439cc8f6f624277bbec855598e6a63, type: 3}
   Bump: {fileID: 18700000, guid: 1b3259ff41fc74514b61412a8607e372, type: 3}
   Noise: {fileID: 2800000, guid: 3e967bc8ee8114e09a6eb12e74d6b3aa, type: 3}
-  Display: {fileID: 0}
-  Text: {fileID: 0}
-  TextBold: {fileID: 0}
-  Hand: {fileID: 0}
+  Display: {fileID: 12800000, guid: ad868003dbee9459f9b2618fe80937f1, type: 3}
+  Text: {fileID: 12800000, guid: 03266bdbcdc124b9089c0bc8d18bec5d, type: 3}
+  TextBold: {fileID: 12800000, guid: 8c5b411012b234a3291bc0f9c5d6e33c, type: 3}
+  Hand: {fileID: 12800000, guid: c6a39f4bc2b7d431599444711829491a, type: 3}

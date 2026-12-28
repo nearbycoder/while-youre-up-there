@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &247214384
+--- !u!1 &206085294
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,7 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 247214385}
+  - component: {fileID: 206085296}
+  - component: {fileID: 206085295}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -135,13 +136,93 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &247214385
+--- !u!114 &206085295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 206085294}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b690085bb8f974ff683ab47b31e0780f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WYUT.Game
+  Now: 0
+  Root: {fileID: 0}
+  R:
+    Stage: 0
+    Supervised: 0
+    Clock: 0
+    Time: 0
+    Best: 2
+    BestRegion: 0
+    Dad:
+      P: {x: 0, y: 0, z: 0}
+      V: {x: 0, y: 0, z: 0}
+      W: {x: 0, y: 0, z: 0}
+      Q: {x: 0, y: 0, z: 0, w: 0}
+    Lad:
+      P: {x: 0, y: 0, z: 0}
+      V: {x: 0, y: 0, z: 0}
+      W: {x: 0, y: 0, z: 0}
+      Q: {x: 0, y: 0, z: 0, w: 0}
+    Ext: 0
+    Yaw: 0
+    Pitch: 0
+    Down: 0
+    L:
+      Kind: 0
+      Sec: 0
+      Y: 0
+      X: 0
+      At: {x: 0, y: 0, z: 0}
+    R:
+      Kind: 0
+      Sec: 0
+      Y: 0
+      X: 0
+      At: {x: 0, y: 0, z: 0}
+    Things: []
+    Fired: -99
+    Falls: 0
+    LadderFalls: 0
+    Calls: 0
+    Declined: 0
+    Jumps: 0
+    Violations: 0
+    Zaps: 0
+    Returns: 0
+    Swims: 0
+    Longest: 0
+    LadderLongest: 0
+    Climbed: 0
+    TopTime: 0
+    Splits:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    Point: 0
+    Told: 0
+    Side: -1
+  Lite: 0
+  FilmT: 0
+  Film: 0
+  Fps: 60
+  Quiet: 0
+--- !u!4 &206085296
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 247214384}
+  m_GameObject: {fileID: 206085294}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -154,4 +235,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 247214385}
+  - {fileID: 206085296}

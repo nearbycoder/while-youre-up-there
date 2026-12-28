@@ -84,12 +84,12 @@ namespace WYUT
             if (!keep) { I.Left = I.Right = false; } Say("climb: step off"); var on = Flat(edge) + Flat(dir).normalized * inland; yield return WalkTo(new Vector3(on.x, 0, on.z), .15f, false, yaw, 0, 6);
         }
         /// <summary>From the roof: take the top of the ladder and pull it up hand over hand.</summary>
-        public IEnumerator Hoist(Vector3 edge, Vector3 dir)
+        public IEnumerator Hoist(Vector3 edge, Vector3 dir, bool stay = false)
         {
             dir = Flat(dir).normalized; float back = Mathf.Atan2(-dir.x, -dir.z) * Mathf.Rad2Deg; Say("hoist: reach"); I.Left = I.Right = false; var hi = A.Foot.y > A.Tip.y ? A.Foot : A.Tip; var spot = Flat(hi) + dir * .55f; if (Vector3.Dot(spot - Flat(edge), dir) < .32f) spot = Flat(edge) + Vector3.ProjectOnPlane(Flat(hi - edge), dir) + dir * .32f; yield return WalkTo(new Vector3(spot.x, 0, spot.z), .12f, false, back, -25, 8); Say("hoist: grab");
             while (D.Held < 2) { Turn(back); Tilt(-35); I.Left = I.Right = Facing(back); if (Over(4, "could not reach the top of it")) yield break; yield return null; }
-            I.Move = new Vector2(0, 0); Say("hoist"); while (FromBack < A.Length * .52f) { Tilt(-14); I.Shuffle = 1; I.Move = FromBack > 1.5f ? new Vector2(0, -.4f) : Vector2.zero; if (D.Held < 2 && S.Time - limit > 1 && Over(3, "dropped it")) yield break; if (Over(14, "could not hoist it")) yield break; yield return null; }
-            I.Shuffle = 0; I.Move = new Vector2(0, -.7f); double t = S.Time; while (S.Time < t + 1.4) { Tilt(12); yield return null; } I.Move = Vector2.zero; yield return Level(5);
+            I.Move = new Vector2(0, 0); Say("hoist"); while (FromBack < A.Length * .52f) { Tilt(-14); I.Shuffle = 1; I.Move = FromBack > 1.5f && !stay ? new Vector2(0, -.4f) : Vector2.zero; if (D.Held < 2 && S.Time - limit > 1 && Over(3, "dropped it")) yield break; if (Over(14, "could not hoist it")) yield break; yield return null; }
+            I.Shuffle = 0; I.Move = stay ? Vector2.zero : new Vector2(0, -.7f); double t = S.Time; while (S.Time < t + 1.4) { Tilt(12); yield return null; } I.Move = Vector2.zero; yield return Level(5);
         }
         /// <summary>Lay the ladder across a gap. from: the near lip, to: the far lip.</summary>
         Vector3? Lip;
@@ -97,7 +97,7 @@ namespace WYUT
         {
             Lip = from;
             // Like a drawbridge: feet at the lip, straight up, then let it fall away from you.
-            var dir = Flat(to - from).normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, gap = Flat(to - from).magnitude; yield return WalkTo(Flat(from) - dir * 1.6f, .15f, false, null, 25); yield return GripAt(1.25f); Say("bridge: raise");
+            var dir = Flat(to - from).normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, gap = (to - from).magnitude; yield return WalkTo(Flat(from) - dir * 1.6f, .15f, false, null, 25); yield return GripAt(1.25f); Say("bridge: raise");
             while (true) { Turn(yaw, 160); Tilt(60, 90); if (Mathf.Abs(Mathf.DeltaAngle(I.Yaw, yaw)) < 1 && A.Up.y * D.End > .95f && A.Rb.angularVelocity.magnitude < .3f) break; if (Over(7, "could not raise it")) yield break; yield return null; }
             float back = Mathf.Min(most, Mathf.Clamp(Ladder.Section + Ladder.MaxExt - gap - .45f, .5f, 1.2f)); yield return Extend(Mathf.Clamp(gap + back + .5f - Ladder.Section, 0, Ladder.MaxExt)); yield return GripAt(1.25f); yield return WalkTo(Flat(from) - dir * (back + .3f), .08f, false, yaw, 60, 6); yield return Ground(); Say("bridge: let it fall");
             while (true) { Tilt(-40, 75); I.Move = new Vector2(0, 0); if (S.Time - limit > .6f && D.Held == 0) I.Left = I.Right = false; if (S.Time - limit > .8f && A.SinceTouch < .05f && Mathf.Abs(A.Up.y) < .25f && A.Rb.angularVelocity.magnitude < .3f) break; if (S.Time - limit > 3.5f) break; yield return null; }

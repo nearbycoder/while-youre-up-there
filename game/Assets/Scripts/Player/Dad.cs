@@ -22,6 +22,8 @@ namespace WYUT
         public float MantleT; Vector3 mantleTo; Rigidbody mantleRb; float auto; int autoSide; bool ghost; float shoulderY; public Vector3 PrevV; float jumpCool; public float Lean;
         public float Strength = 1, GripScale = 1; public Vector3 P0, P1; public Quaternion Q0 = Quaternion.identity, Q1 = Quaternion.identity; public float WaterY = -999; public PhysicsMaterial Slick, Floppy;
         /// <summary>grab, slip, letgo, jump, land, crash, mantle, getup, ledge, extend. The number is how hard.</summary>
+        /// <summary>A hand that is busy with a lightbulb does not take hold of anything.</summary>
+        public Func<Hand, bool> Busy;
         public Action<string, float> On; public float FallPeak; public float FallFrom;
 
         public Dad(Transform parent, Ladder ladder)
@@ -61,9 +63,11 @@ namespace WYUT
         {
             h.Want = now; if (now && !before) h.Pressed = true; if (!now) { if (h.On) LetGo(h); h.Pressed = h.Torn = false; return; }
             if (h.On) { Check(h); return; }
-            if (h.Cool > 0 || MantleT > 0 || h.Torn) return; if (FindRung(h, out int s, out float y, out float x, out float score)) { if (FindLedge(h, out var lp, out var lb) && Hanging && lp.y > Lad.World(s, y, x).y - .05f && Look.y > -.2f && !HigherRung()) Hook(h, lp, lb); else Grab(h, s, y, x); }
+            if (h.Cool > 0 || MantleT > 0 || h.Torn || Busy != null && Busy(h)) return; if (FindRung(h, out int s, out float y, out float x, out float score)) { if (FindLedge(h, out var lp, out var lb) && Hanging && lp.y > Lad.World(s, y, x).y - .05f && Look.y > -.2f && !HigherRung()) Hook(h, lp, lb); else Grab(h, s, y, x); }
             else if (h.Pressed && FindLedge(h, out var p, out var b)) Hook(h, p, b);
         }
+        /// <summary>What this hand would take hold of if you pressed now. For the picture only.</summary>
+        public bool Reachable(Hand h, out Vector3 at) { at = default; if (h.On || MantleT > 0 || Busy != null && Busy(h)) return false; if (FindRung(h, out int s, out float y, out float x, out _)) { at = Lad.World(s, y, x); return true; } if (FindLedge(h, out var p, out var b)) { at = b ? b.position + b.rotation * p : p; return true; } return false; }
         void Check(Hand h)
         {
             var at = h.World(Lad); float d = Vector3.Distance(at, ShoulderAt(h.Side)); float f = h.J ? h.J.currentForce.magnitude : 0; h.Strain = Mathf.Lerp(h.Strain, f, .2f); bool far = d > (SinceGround < .3f && (at.y < Rb.position.y + .9f || h.Since < 1.3f) ? 1.95f : 1.4f);
@@ -215,6 +219,8 @@ namespace WYUT
         {
             if (Down) { if (dv > 4) On?.Invoke("crash", dv); return; } if (dv < 8.2f) return; LetGo(L); LetGo(R); Down = true; DownFor = Mathf.Min(.8f + (dv - 8) * .11f, 2.6f); downT = 0; MantleT = 0; Cap.sharedMaterial = Floppy; Rb.constraints = RigidbodyConstraints.None; var v = Rb.linearVelocity; var ax = Vector3.Cross(Vector3.up, v.sqrMagnitude > 1 ? v : Fwd).normalized; Rb.angularVelocity = ax * Mathf.Clamp(dv * .45f, 2, 8); On?.Invoke("crash", dv);
         }
+        /// <summary>Put him back on the floor the way he was lying.</summary>
+        public void Fallen(Quaternion q, Vector3 w) { Down = true; DownFor = 1; downT = 0; Cap.sharedMaterial = Floppy; Rb.constraints = RigidbodyConstraints.None; Rb.transform.rotation = q; Rb.rotation = q; Rb.angularVelocity = w; }
         void DownStep(float dt)
         {
             downT += dt; PrevV = Rb.linearVelocity; if (Swimming || Rb.position.y + .3f < WaterY) { Rb.AddForce(Vector3.up * Mass * 14 - Rb.linearVelocity * Mass * 1.6f); if (downT > .6f) { Stand(); return; } }

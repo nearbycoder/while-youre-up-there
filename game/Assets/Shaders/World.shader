@@ -44,7 +44,11 @@ Shader "WYUT/World"
                 half snow = 0; if (_Snow > .5) { snow = smoothstep(112, 142, i.ws.y+(big-.5)*34)*smoothstep(.42, .72, on.y+(mid-.5)*.5+smoothstep(150, 200, i.ws.y)*.14); if (land) snow = max(snow, smoothstep(.35, .62, on.y+(mid-.5)*.3)*smoothstep(132, 170, i.ws.y)); if (snow > .5) { L = 11; alb = half3(.80, .84, .92); strength = .8; smooth = .30; metal = 0; } }
                 if (L >= 1 && L <= 16)
                 {
-                    half4 a, b; half3 bn; int k = L-1; Tri(i.os, on, k, TILE[k], dx, dy, a, b, bn); half3 g = a.rgb*a.rgb*(a.rgb*.7+.3)*4.9; alb *= lerp(half3(1,1,1), g, strength); n = normalize(n+TransformObjectToWorldDir(bn, false)*BUMP[k]*strength); smooth = lerp(smooth, saturate(smooth+(.62-a.a)*.5), strength); ao = lerp(1, b.b, strength*.8);
+                    half4 a, b; half3 bn; int k = L-1; Tri(i.os, on, k, TILE[k], dx, dy, a, b, bn); 
+                    #ifndef _LITE
+                    [branch] if (k == 11 || k == 9) { half4 a2, b2; half3 n2; Tri(i.os+float3(7.3, 2.1, 5.7), on, k, TILE[k]*1.73, dx, dy, a2, b2, n2); half q = smoothstep(.42, .58, SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, (i.ws.xz+i.ws.yy*.8)*.047, 0).r); a = lerp(a, a2, q); b = lerp(b, b2, q); bn = lerp(bn, n2, q); }
+                    #endif
+                    half3 g = a.rgb*a.rgb*(a.rgb*.7+.3)*4.9; alb *= lerp(half3(1,1,1), g, strength); n = normalize(n+TransformObjectToWorldDir(bn, false)*BUMP[k]*strength); smooth = lerp(smooth, saturate(smooth+(.62-a.a)*.5), strength); ao = lerp(1, b.b, strength*.8);
                 }
                 else if (L == 17) { trans = .55; half2 q = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, (abs(on.y) > .6 ? i.os.xz : i.os.xy+i.os.zz*.7)*.9).rg; alb *= .55+.95*q.g; n = normalize(n+(half3(q.g, q.r, q.g)-.5)*1.3); }
                 else if (L == 18) { alb *= .35; smooth = .96; metal = .35; }
