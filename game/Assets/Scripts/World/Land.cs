@@ -15,8 +15,9 @@ namespace WYUT
             float ax = Mathf.Abs(x), wild = Mathf.SmoothStep(0, 1, (ax - 46) / 30), ze = Mathf.Min(z, 606 - z) - Mathf.Max(0, ax - 58) * 1.45f - Mathf.Max(0, ax - 120) * .8f; ze += (1 - wild) * (Nz(x * .11f, z * .05f) * 1.5f + Nz(x * .34f, z * .2f) * .7f) * Mathf.InverseLerp(-30, -18, z) * (z > 236 ? .22f : 1); ze += wild * (Nz(x * .028f, z * .028f) * 16 + Nz(x * .09f, z * .09f) * 4); float h = Prf(ze); if (h > 3) h += wild * Nz(x * .06f + 9, z * .06f) * 3.2f; else if (h > 1.99f && wild > 0) h += wild * Mathf.Max(0, Nz(x * .03f, z * .03f + 40)) * 2.5f;
             // the harbour basin and the pools are holes in the ground
             if (x > -13 && x < 31 && z > 135 && z < 175) h = Mathf.Min(h, 78); if (x > 13.6f && x < 18.4f && z > -44.5f && z < -31.5f) h = -1.4f;
-            // the crevasse, open at the bottom end so that it hands you back to the castle; and the hollow under the windy ledge
-            if (x > -25 && x < -18.4f && z > 226 && z < 254) h = Mathf.Min(h, 107.6f + Mathf.Max(0, z - 238) * .9f); if (x > -21 && x < 4 && z > 256 && z < 261.6f) h = Mathf.Min(h, 143.5f); return h;
+            if (x > 15 && x < 21 && z > 29 && z < 57) h = Mathf.Min(h, 13.6f); // the excavation
+            // the crevasse, open at the bottom end so that it hands you back to the castle; and the gully under the windy ledge, which drains into it
+            if (x > -25 && x < -18.4f && z > 226 && z < 262.1f) h = Mathf.Min(h, 107.6f + Mathf.Max(0, z - 238) * .9f); if (x > -21 && x < 5.1f && z > 253 && z < 262.1f) h = Mathf.Min(h, 128.4f + (x + 20) * .42f); return h;
         }
         void Land()
         {

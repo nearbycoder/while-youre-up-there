@@ -28,7 +28,7 @@ namespace WYUT
 
         public Dad(Transform parent, Ladder ladder)
         {
-            Lad = ladder; Slick = new PhysicsMaterial("Dad") { dynamicFriction = 0, staticFriction = 0, frictionCombine = PhysicsMaterialCombine.Minimum }; Floppy = new PhysicsMaterial("DadDown") { dynamicFriction = .42f, staticFriction = .45f, bounciness = .18f, bounceCombine = PhysicsMaterialCombine.Maximum };
+            Lad = ladder; Slick = new PhysicsMaterial("Dad") { dynamicFriction = 0, staticFriction = 0, frictionCombine = PhysicsMaterialCombine.Minimum }; Floppy = new PhysicsMaterial("DadDown") { dynamicFriction = .30f, staticFriction = .32f, bounciness = .24f, bounceCombine = PhysicsMaterialCombine.Maximum };
             var g = new GameObject("Dad") { layer = Lay.Dad }; g.transform.SetParent(parent, false); Rb = g.AddComponent<Rigidbody>(); Rb.mass = Mass; Rb.constraints = RigidbodyConstraints.FreezeRotation; Rb.linearDamping = .02f; Rb.angularDamping = .6f; Rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; Rb.solverIterations = 24; Rb.solverVelocityIterations = 6; Rb.maxAngularVelocity = 9;
             Cap = g.AddComponent<CapsuleCollider>(); Cap.height = Height; Cap.radius = Radius; Cap.center = new Vector3(0, Height / 2, 0); Cap.sharedMaterial = Slick; Cap.providesContacts = true; Rb.centerOfMass = new Vector3(0, .8f, 0); shoulderY = 0;
         }
@@ -53,7 +53,10 @@ namespace WYUT
         {
             Swimming = Rb.position.y + .95f < WaterY; int mask = ghost ? Lay.Solid : Lay.Stand; bool g = false; GroundRb = null; OnLadder = false; float reach = Grounded ? .16f : .06f;
             if (jumpCool < .12f && Physics.SphereCast(Rb.position + new Vector3(0, .42f, 0), Radius - .03f, Vector3.down, out var hit, .42f - Radius + .03f + reach, mask, QueryTriggerInteraction.Ignore) && hit.normal.y > .6f)
-            { g = true; GroundRb = hit.rigidbody; GroundCol = hit.collider; GroundN = hit.normal; bool lad = hit.collider.gameObject.layer == Lay.Ladder; OnLadder = lad && Mathf.Abs(Lad.Up.y) < .62f; var m = hit.collider.sharedMaterial; Traction = m ? Mathf.Clamp01(m.dynamicFriction / .7f) : 1; if (lad) Traction = .9f; }
+            {
+                // Nobody stands on what he is carrying: with a foot against the rail of the ladder in his hands and the floor under it, it is the floor.
+                if (Held > 0 && hit.collider.gameObject.layer == Lay.Ladder && Physics.SphereCast(Rb.position + new Vector3(0, .42f, 0), Radius - .03f, Vector3.down, out var real, .42f - Radius + .03f + reach + .06f, Lay.Solid, QueryTriggerInteraction.Ignore) && real.normal.y > .6f) hit = real;
+                g = true; GroundRb = hit.rigidbody; GroundCol = hit.collider; GroundN = hit.normal; bool lad = hit.collider.gameObject.layer == Lay.Ladder; OnLadder = lad && Mathf.Abs(Lad.Up.y) < .62f; var m = hit.collider.sharedMaterial; Traction = m ? Mathf.Clamp01(m.dynamicFriction / .7f) : 1; if (lad) Traction = .9f; }
             if (Down) { Grounded = g; return; }
             if (g && !Grounded && SinceGround > .25f) On?.Invoke("land", -PrevV.y); Grounded = g && !Swimming; if (Grounded) { SinceGround = 0; AirTime = 0; } else { SinceGround += dt; AirTime += dt; }
         }
@@ -169,7 +172,7 @@ namespace WYUT
             // Hanging: the hands stay put and the body is pulled to where it wants to be under, beside or above them.
             float top = -1e9f; foreach (var h in Hands) if (h.On) top = Mathf.Max(top, h.World(Lad).y); float press = -.27f, ahead = .40f; bool up = In.Move.y > .3f;
             if (Ledged) { ahead = .34f; if (up) press = .62f; } else if (up && !HigherRung() && Held > 0) { press = .72f; ahead = Rb.position.y + Shoulder > top + .42f ? -.5f : .3f; } else if (In.Move.y < -.3f) press = -.62f;
-            var goal = top + press; float now = Rb.position.y + Shoulder; shoulderY = shoulderY == 0 ? now : Mathf.MoveTowards(shoulderY, goal, 2.7f * Strength * dt); shoulderY = Mathf.Clamp(shoulderY, now - .5f, now + .5f); Lean = Mathf.MoveTowards(Lean, In.Move.x * .42f, 2.2f * dt);
+            var goal = top + press; if (press > .5f && !Ledged && Physics.Raycast(Rb.position + Vector3.up * .15f, Vector3.down, out var floor, .75f, Lay.Solid, QueryTriggerInteraction.Ignore) && floor.normal.y > .7f && floor.point.y > Lad.Mid.y) goal = floor.point.y + Shoulder - .06f; /* over the top: put the feet down */ float now = Rb.position.y + Shoulder; shoulderY = shoulderY == 0 ? now : Mathf.MoveTowards(shoulderY, goal, 2.7f * Strength * dt); shoulderY = Mathf.Clamp(shoulderY, now - .5f, now + .5f); Lean = Mathf.MoveTowards(Lean, In.Move.x * .42f, 2.2f * dt);
             if (Climb && Grounded && !up) { k = 1500; d = 400; f = 300; foreach (var h in Hands) if (h.On) { var rel = h.World(Lad) - (Rb.position + Vector3.up * Shoulder); Drive(h, Vector3.ClampMagnitude(rel, 1.3f), 200, 60, 120); } return; }
             int on = (L.On ? 1 : 0) + (R.On ? 1 : 0); foreach (var h in Hands)
                 if (h.On) { var g = h.World(Lad); var off = new Vector3(0, g.y - shoulderY, 0) + Fwd * ahead + YawQ * Vector3.right * (h.Side * .14f - Lean); Drive(h, off, 11000, 1500, (on == 2 ? 1250 : 1850) * Strength, Climb ? 170 : 420); }
@@ -217,7 +220,7 @@ namespace WYUT
         /// <summary>Something hit us, or we hit something.</summary>
         public void Hit(float dv, Vector3 n)
         {
-            if (Down) { if (dv > 4) On?.Invoke("crash", dv); return; } if (dv < 8.2f) return; LetGo(L); LetGo(R); Down = true; DownFor = Mathf.Min(.8f + (dv - 8) * .11f, 2.6f); downT = 0; MantleT = 0; Cap.sharedMaterial = Floppy; Rb.constraints = RigidbodyConstraints.None; var v = Rb.linearVelocity; var ax = Vector3.Cross(Vector3.up, v.sqrMagnitude > 1 ? v : Fwd).normalized; Rb.angularVelocity = ax * Mathf.Clamp(dv * .45f, 2, 8); On?.Invoke("crash", dv);
+            if (Down) { if (dv > 4) On?.Invoke("crash", dv); return; } if (dv < 7.4f) return; LetGo(L); LetGo(R); Down = true; DownFor = Mathf.Min(.8f + Mathf.Max(0, dv - 8) * .11f, 2.6f); downT = 0; MantleT = 0; Cap.sharedMaterial = Floppy; Rb.constraints = RigidbodyConstraints.None; var v = Rb.linearVelocity; var ax = Vector3.Cross(Vector3.up, v.sqrMagnitude > 1 ? v : Fwd).normalized; Rb.angularVelocity = ax * Mathf.Clamp(dv * .45f, 2, 8); On?.Invoke("crash", dv);
         }
         /// <summary>Put him back on the floor the way he was lying.</summary>
         public void Fallen(Quaternion q, Vector3 w) { Down = true; DownFor = 1; downT = 0; Cap.sharedMaterial = Floppy; Rb.constraints = RigidbodyConstraints.None; Rb.transform.rotation = q; Rb.rotation = q; Rb.angularVelocity = w; }

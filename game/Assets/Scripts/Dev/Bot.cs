@@ -16,7 +16,16 @@ namespace WYUT
         public Inp Next()
         {
             I.Jump = false; while (stack.Count > 0) { var e = stack.Peek(); if (Fail != null) { stack.Clear(); break; } if (!e.MoveNext()) { stack.Pop(); continue; } if (e.Current is IEnumerator n) { stack.Push(n); continue; } break; }
-            return I;
+            return Clumsy > 0 ? Human(I) : I;
+        }
+        /// <summary>0 is a machine. 1 is somebody who has had the game for an hour: a sixth of a second behind, an aim that drifts, keys that are down or up and nothing in between, and now and then a finger that slips.</summary>
+        public float Clumsy; public System.Random Dice = new(1); readonly Queue<Inp> late = new(); float ny, np, nm, fumble; int fumbled; double dutyT;
+        float Bell() { double u = 1 - Dice.NextDouble(), v = Dice.NextDouble(); return (float)(System.Math.Sqrt(-2 * System.Math.Log(u)) * System.Math.Cos(6.2831853 * v)); }
+        Inp Human(Inp want)
+        {
+            late.Enqueue(want); int lag = Mathf.RoundToInt(16 * Clumsy); var o = late.Count > lag ? late.Dequeue() : late.Peek(); const float tau = .9f; float k = Mathf.Sqrt(2 * Sim.Dt / tau); ny += -ny * Sim.Dt / tau + k * Bell(); np += -np * Sim.Dt / tau + k * Bell(); nm += -nm * Sim.Dt / tau + k * Bell();
+            o.Yaw += ny * 4.5f * Clumsy; o.Pitch += np * 4.5f * Clumsy; dutyT += Sim.Dt; float len = o.Move.magnitude; if (len > .05f) { var d = Quaternion.Euler(0, 0, nm * 7 * Clumsy) * (o.Move / len); bool down = dutyT % .22 < .22 * len; o.Move = down ? new Vector2(Mathf.Abs(d.x) > .38f ? Mathf.Sign(d.x) : 0, Mathf.Abs(d.y) > .38f ? Mathf.Sign(d.y) : 0) : Vector2.zero; if (o.Move.sqrMagnitude > 1) o.Move.Normalize(); }
+            if (fumble > 0) { fumble -= Sim.Dt; if (fumbled == 0) o.Left = false; else o.Right = false; } else if ((o.Left || o.Right) && Dice.NextDouble() < Sim.Dt / 14 * Clumsy) { fumble = .22f; fumbled = Dice.Next(2); } return o;
         }
         void Say(string s) { Doing = s; limit = S.Time; }
         bool Over(float sec, string why) { if (S.Time - limit < sec) return false; Fail = $"{why} [{Doing}] dad {D.Pos:F2} grounded={D.Grounded} climb={D.Climb} held={D.Held} lad foot {A.Foot:F2} tip {A.Tip:F2} ext {A.Ext:F2} planted={D.Planted}"; return true; }
