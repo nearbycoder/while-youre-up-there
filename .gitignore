@@ -1,0 +1,13 @@
+/build/
+/game/Library/
+/game/Temp/
+/game/Logs/
+/game/UserSettings/
+/game/obj/
+*.csproj
+*.sln
+*.slnx
+.DS_Store
+.keys/
+__pycache__/
+/game/Assets/_Recovery/
