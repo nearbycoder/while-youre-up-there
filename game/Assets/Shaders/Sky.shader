@@ -18,7 +18,13 @@ Shader "WYUT/Sky"
             float2 Cub(float2 u) { u = u*512-.5; float2 i = floor(u), f = u-i, g = 1-f; float2 w0 = g*g*g/6, w1 = (4-6*f*f+3*f*f*f)/6, w3 = f*f*f/6, w2 = 1-w0-w1-w3, a = w0+w1, b = w2+w3, p = (i-.5+w1/a)/512, q = (i+1.5+w3/b)/512; return a.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, p.y), 0).rg+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, p.y), 0).rg)+b.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, q.y), 0).rg+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, q.y), 0).rg); }
             // Towards the horizon a pixel covers more and more cloud. An octave too fine to draw there fades into its own average; a coarser copy of the picture would show as combed hair.
             // Every octave lies at its own angle: the noise is woven on a grid, and seen this flat its threads line up into rows.
-            float Fbm(float2 u, float f) { float t = _Time.y*.0016; float2 v = float2(u.x*.80-u.y*.60, u.x*.60+u.y*.80), w = float2(u.x*.31+u.y*.95, -u.x*.95+u.y*.31); float a = Cub(v+t).r, b = lerp(Cub(w*2.7-t*1.4).r, .5, smoothstep(.7, 2.2, f*2.7)), c = lerp(Cub((v+w)*5.2+t*2).g, .5, smoothstep(.25, 1.0, f*7.3)); return a*.56+b*.28+c*.16; }
+            float Fbm(float2 u, float f) { float t = _Time.y*.0016; float2 v = float2(u.x*.80-u.y*.60, u.x*.60+u.y*.80), w = float2(u.x*.31+u.y*.95, -u.x*.95+u.y*.31); float2 e = Cub(w*1.6+t*.7)-.5; v += e*.055; float a = Cub(v+t).r, b = lerp(Cub(w*3.1+e*.10-t*1.4).r, .5, smoothstep(.7, 2.2, f*3.1)), c = lerp(Cub((v+w)*5.2+t*2).g, .5, smoothstep(.35, 1.3, f*7.3)); b = 1-abs(b*2-1);
+            #if _LITE
+                return a*.60+b*.24+c*.16;
+            #else
+                float g = lerp(SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, (v*.6-w)*17+t*3, 0).r, .5, smoothstep(.5, 1.6, f*20)); return a*.58+b*.22+c*.14+g*.06;
+            #endif
+            }
             half4 frag(V i) : SV_Target
             {
                 float3 d = normalize(i.d); float3 c = SkyBase(d); float s = saturate(dot(d, _SunDir.xyz));

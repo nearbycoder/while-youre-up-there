@@ -12,7 +12,7 @@ namespace WYUT
     /// </summary>
     public partial class World
     {
-        public readonly Transform Root; public readonly bool Show; public readonly Geo G, S; public readonly Material Solid, Still; public readonly List<Mover> Movers = new(); public readonly List<Loose> Things = new(); public readonly List<Step> Steps = new(); public Sim Sim; public readonly System.Random Rng = new(11);
+        public readonly Transform Root; public readonly bool Show; public readonly Geo G, S; public readonly Material Solid, Still, People; public readonly List<Mover> Movers = new(); public readonly List<Loose> Things = new(); public readonly List<Step> Steps = new(); public readonly List<Mirror.Water> Waters = new(); public Sim Sim; public readonly System.Random Rng = new(11);
         /// <summary>A loose thing: planks, crates, whatever the suburbs left lying about. Where it started, so a new game can put it back.</summary>
         public class Loose { public string Name; public Rigidbody Rb; public Vector3 P; public Quaternion Q; public Vector3 A, B; public Quaternion Qa, Qb; public float Home; public Transform View; }
         /// <summary>One problem on the way up, where it starts, and how the robot solves it.</summary>
@@ -23,8 +23,8 @@ namespace WYUT
 
         public World(Transform root, bool show)
         {
-            Root = root; Show = show; if (show) { Solid = new Material(Refs.I.World) { name = "Solid" }; Still = new Material(Solid) { name = "Still" }; Still.SetFloat("_Snow", 1); }
-            G = new Geo(root, show, true); S = new Geo(root, show, true) { Small = true }; Land(); Suburb(); Downtown(); Site(); Fair(); Port(); Castle(); Alps(); Tower(); G.Finish(Still); S.Finish(Still); Physics.SyncTransforms();
+            Root = root; Show = show; if (show) { Solid = new Material(Refs.I.World) { name = "Solid" }; Still = new Material(Solid) { name = "Still" }; Still.SetFloat("_Snow", 1); People = new Material(Solid) { name = "People" }; People.SetFloat("_Rim", 1); }
+            G = new Geo(root, show, true); S = new Geo(root, show, true) { Small = true }; Land(); Suburb(); Downtown(); Site(); Fair(); Port(); Castle(); Alps(); Tower(); G.Finish(Still); S.Finish(Still); Waters.Sort((a, b) => a.Far.CompareTo(b.Far)); Wet(); Physics.SyncTransforms();
         }
         // ------------------------------------------------------------------ helpers for the regions
         public static Vector3 E(float x, float y, float z) => new(x, y, z); public static readonly Vector3 N = Vector3.forward, So = Vector3.back, Ea = Vector3.right, We = Vector3.left; float R(float a, float b) => a + (float)Rng.NextDouble() * (b - a);

@@ -21,10 +21,10 @@ namespace WYUT
         public Folk(Game g)
         {
             G = g; foreach (var l in JsonUtility.FromJson<Book>(Resources.Load<TextAsset>("Lines").text).l) { lines[l.id] = l; var k = l.id[..l.id.LastIndexOf('_')]; if (!packs.TryGetValue(k, out var p)) packs[k] = p = new(); p.Add(l.id); }
-            Gary = Make("gary", true); Pam = Make("pam", false); Gary.A = Kit.Spawn("lawnchair", g.Root, g.W.Solid).transform; Gary.B = Kit.Spawn("beer", g.Root, g.W.Solid).transform; Pam.A = Board(); Show(Gary, false); Show(Pam, false); Perches();
+            Gary = Make("gary", true); Pam = Make("pam", false); Gary.A = Kit.Spawn("lawnchair", g.Root, g.W.People).transform; Gary.B = Kit.Spawn("beer", g.Root, g.W.People).transform; Pam.A = Board(); Show(Gary, false); Show(Pam, false); Perches();
         }
-        Transform Board() => Kit.Spawn("pam", G.Root, G.W.Solid, 0, "clip").transform;
-        Person Make(string who, bool sit) { var t = new GameObject(who).transform; t.SetParent(G.Root, false); var p = new Person { R = new Rig(t, who, G.W.Solid), T = t, Kind = who, Sit = sit, Seed = (float)rng.NextDouble() * 9 }; var c = new GameObject(who + " himself") { layer = Lay.World }; c.transform.SetParent(G.Root, false); p.Col = c.AddComponent<CapsuleCollider>(); p.Col.radius = .3f; p.Col.height = sit ? 1.35f : 1.75f; p.Col.center = new Vector3(0, p.Col.height / 2, 0); p.Col.sharedMaterial = Phys.Get("wood"); return p; }
+        Transform Board() => Kit.Spawn("pam", G.Root, G.W.People, 0, "clip").transform;
+        Person Make(string who, bool sit) { var t = new GameObject(who).transform; t.SetParent(G.Root, false); var p = new Person { R = new Rig(t, who, G.W.People), T = t, Kind = who, Sit = sit, Seed = (float)rng.NextDouble() * 9 }; var c = new GameObject(who + " himself") { layer = Lay.World }; c.transform.SetParent(G.Root, false); p.Col = c.AddComponent<CapsuleCollider>(); p.Col.radius = .3f; p.Col.height = sit ? 1.35f : 1.75f; p.Col.center = new Vector3(0, p.Col.height / 2, 0); p.Col.sharedMaterial = Phys.Get("wood"); return p; }
         void Show(Person p, bool on) { p.On = on; p.T.gameObject.SetActive(on); p.Col.gameObject.SetActive(on); if (p.A) p.A.gameObject.SetActive(on); if (p.B) p.B.gameObject.SetActive(on); }
         void Place(Person p, Vector3 at, float yaw) { p.At = at; p.Yaw = p.Look = yaw; p.T.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); p.Col.transform.position = at; p.Unseen = 0; if (p.Sit && p.A) p.A.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); }
 

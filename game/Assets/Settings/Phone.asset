@@ -19,6 +19,7 @@ MonoBehaviour:
   m_RendererData: {fileID: 0}
   m_RendererDataList:
   - {fileID: 11400000, guid: b03518efad9fe4bfcbba8aedcb4cf88c, type: 2}
+  - {fileID: 11400000, guid: 0230eb304e3db414392559845e586aa3, type: 2}
   m_DefaultRendererIndex: 0
   m_RequireDepthTexture: 0
   m_RequireOpaqueTexture: 0
@@ -78,7 +79,7 @@ MonoBehaviour:
   m_SoftShadowsSupported: 1
   m_ConservativeEnclosingSphere: 1
   m_NumIterationsEnclosingSphere: 64
-  m_SoftShadowQuality: 2
+  m_SoftShadowQuality: 1
   m_SoftShadowKernelRadiusPercent: 0
   m_AdditionalLightsSoftShadowKernelRadiusPercent: 0
   m_MainLightShadowsPCSS: 0
