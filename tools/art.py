@@ -23,6 +23,10 @@ def icon(round_=True):
     r=214 if round_ else 0; b=f'<rect width="1024" height="1024" rx="{r}" fill="{K}"/><rect x="38" y="38" width="948" height="948" rx="{max(0,r-36)}" fill="{Y}"/>' if round_ else f'<rect width="1024" height="1024" fill="{Y}"/>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">{b}{ladder(134,872,404,152,150,7,46,34)}{man("fall",704,736,540)}</svg>'
 def droid(mono): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'+('' if mono else f'<rect width="1024" height="1024" fill="{Y}"/>')+f'<g transform="translate(200 200) scale(.61)">{ladder(134,872,404,152,150,7,46,34)}{man("fall",704,736,540)}</g></svg>'
+def logo():
+    """The title sign, as Menu.cs hangs it on the ladder."""
+    import base64; b=base64.b64encode(open(R+'/game/Assets/Fonts/Display.ttf','rb').read()).decode(); w,h=712,390; t=lambda q,y,z:f'<text x="34" y="{y}" font-family="WD" font-size="{z}" fill="{K}">{q}</text>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 408"><style>@font-face{{font-family:WD;src:url(data:font/ttf;base64,{b})}}</style><rect x="8" y="12" width="{w}" height="{h}" rx="18" fill="#000" opacity=".35"/><rect width="{w}" height="{h}" rx="18" fill="{K}"/><rect x="9" y="9" width="{w-18}" height="{h-18}" rx="11" fill="{Y}"/>{hazard(24,h-52,w-48,28,1)}{t("WHILE",108,108)}{t("YOU’RE",204,108)}{t("UP THERE",304,118)}{ladder(w-264,200,w-172,40,34,5,8,6)}{man("fall",w-104,152,172)}</svg>'
 def shot(svg,out,w,h):
     with tempfile.TemporaryDirectory() as t:
         p=t+'/a.html'; open(p,'w').write(f'<style>*{{margin:0}}svg{{display:block;width:{w}px;height:{h}px}}</style>{svg}'); subprocess.run([CH,'--headless=new','--disable-gpu',f'--user-data-dir={t}/c','--hide-scrollbars','--default-background-color=00000000',f'--window-size={w},{h}',f'--screenshot={out}','file://'+p],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -31,4 +35,5 @@ if __name__=='__main__':
     open(R+'/art/icon.svg','w').write(icon()); open(R+'/art/icon-full.svg','w').write(icon(False))
     for k in ('climb','fall','stand'): open(f'{R}/art/man-{k}.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -110 120 125">{man(k,0,0,100,Y)}</svg>')
     shot(icon(),R+'/game/Assets/Art/Icon.png',1024,1024); shot(icon(False),R+'/game/Assets/Art/IconFull.png',1024,1024); shot(droid(False),R+'/game/Assets/Art/IconDroid.png',1024,1024); shot(droid(True),R+'/game/Assets/Art/IconMono.png',1024,1024)
+    shot(logo(),R+'/trailer/title.png',2184,1224)
     for n,s,full in (('favicon',64,1),('touch-icon',180,0),('app-icon',512,0)): shot(icon(bool(full)),f'{T}/{n}.png',s,s)
