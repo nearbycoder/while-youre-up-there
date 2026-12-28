@@ -52,7 +52,7 @@ html, body { margin: 0; height: 100%; background: #14130F; color: #FFFDF5; overf
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); }, canvas = $("unity-canvas"), cover = $("cover"), running = false, stopped = false;
-  var PACK = {"data":[["fe2914e08851904e.gzp",10104718,12582912],["4f16bc1c316d25ba.gzp",12005495,12582912],["0985b0ff9ef65393.gzp",12265434,12582912],["440a10752385fb7d.gzp",12073352,12582912],["6706cb73c4bc63e8.gzp",7646122,12582912],["0e6c4ea3294f5616.gzp",4743195,12582912],["55625f7c0e36f7ba.gzp",4066788,12582912],["693e583aa4f31d2e.gzp",3898972,12582912],["dfc439660d3ec7a6.gzp",1632749,4545693]],"phone":[["382202905494c439.gzp",10102124,12582912],["1d5e52706f106262.gzp",11851181,12582912],["6531d1a8c6eac417.gzp",4342525,12582912],["02c86cee70352c6e.gzp",3932208,12582912],["f8c1423b318eb12c.gzp",4114073,12582912],["fb81a2718e7d1edd.gzp",3608890,10698829]],"code":[["db819ad62b9bee9c.gzp",12606490,45041020]]};                       // filled in by Editor/WebPack.cs: {data: [[file, gzipped bytes, raw bytes], ...], phone: the same with pictures for phones, code: [...]}
+  var PACK = {"data":[["81170f5eb2cd5890.gzp",10101325,12582912],["dd42131c634f4713.gzp",12005192,12582912],["0290acd1ee2d2e5e.gzp",12265283,12582912],["5dc827194351b408.gzp",12072843,12582912],["0d1dddd8cf98b998.gzp",7647293,12582912],["81b37520c40aa6d1.gzp",4736406,12582912],["3a4a5e60a0d25969.gzp",4073506,12582912],["d83d5f162e47bba2.gzp",3896881,12582912],["f8f0536dad24cc83.gzp",1635318,4556345]],"phone":[["d33b28a656ebceb9.gzp",10100157,12582912],["cf333dfd7d3ed909.gzp",11848785,12582912],["d5296e5850684982.gzp",4347207,12582912],["cba66714b12d96b7.gzp",3932267,12582912],["74adc0f5bb4cb4af.gzp",4105678,12582912],["d4a5b2d78ce5d3fb.gzp",3619732,10709481]],"code":[["41d81ced141ed99c.gzp",12589710,45064397]]};                       // filled in by Editor/WebPack.cs: {data: [[file, gzipped bytes, raw bytes], ...], phone: the same with pictures for phones, code: [...]}
   // Developer flags for tests, e.g. ?dev=-do+at_12. ?pack=phone or ?pack=desk overrules the choice of pictures.
   var flags = /[?&]dev=([^&]*)/.exec(location.search), wish = /[?&]pack=(phone|desk)/.exec(location.search); flags = flags ? decodeURIComponent(flags[1].replace(/\+/g, " ")).split(" ") : [];
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -190,7 +190,7 @@ html, body { margin: 0; height: 100%; background: #14130F; color: #FFFDF5; overf
     };
     shelf().then(function (s) {
       store = s; if (PACK) serve();
-      var script = document.createElement("script"); script.src = "Build/web.loader.js?5d9aceae"; script.onerror = function () { failed("Loader did not download"); };
+      var script = document.createElement("script"); script.src = "Build/web.loader.js?e74243a5"; script.onerror = function () { failed("Loader did not download"); };
       script.onload = function () {
         var creep = setInterval(function () { if (!PACK || got >= size) boot = Math.max(boot, boot + (0.9 - boot) * 0.06); }, 100);      // the engine reports nothing while it starts
         createUnityInstance(canvas, config, function (p) { if (!PACK) boot = p; }).then(function (game) {
