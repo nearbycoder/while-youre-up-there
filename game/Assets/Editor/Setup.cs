@@ -12,7 +12,7 @@ using WYUT;
 /// <summary>Everything about the project that is not a file somebody wrote: pipeline, layers, import settings, player settings, the one scene. Safe to run again: tools/unity.sh Setup.Run</summary>
 public static class Setup
 {
-    public const string Version = "1.0.0", Id = "com.nearbycoder.whileyoureupthere";
+    public const string Version = "1.0.1", Id = "com.nearbycoder.whileyoureupthere";
     [MenuItem("Ladder/Set up project")]
     public static void Run()
     {

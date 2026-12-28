@@ -31,9 +31,9 @@ namespace WYUT
         void Rewind() { W.Reset(); S.Time = 0; S.Lad.SetExt(0, true); S.Dad.Teleport(World.Spawn, 60); S.Lad.Teleport(new Vector3(-6.6f, 2.8f, -59.8f), Quaternion.Euler(90, 0, 0)); foreach (var m in W.Movers) m.Jump(0); Physics.SyncTransforms(); fallFrom = World.Spawn.y; ladFrom = 3; falling = ladFalling = false; Job.Clear(); }
         public void Title() { if (Now == Mode.Play || Now == Mode.Pause) Save(); Now = Mode.Title; Time.timeScale = 1; Snd.Ring(false); Folk.Hush(); Free(true); idle = S.Time; dusk = -1; Snd.Music("title", true); Ui.Open("title"); Keys.LetGo(); }
         public void NewGame(bool supervised) { Run.Forget(); R = new Run { Supervised = supervised }; Rewind(); Folk.Fresh(); Begin(); Film = 1; FilmT = 0; Now = Mode.Film; Snd.NoMusic(); }
-        public void Continue() { var r = Run.Load(); if (r == null) { NewGame(false); return; } R = r; Rewind(); Folk.Fresh(); R.Restore(S, W); Folk.Greeted(R.Told); fallFrom = S.Dad.Pos.y; Begin(); Now = Mode.Play; }
+        public void Continue() { var r = Run.Load(); if (r == null) { NewGame(false); return; } R = r; Rewind(); Folk.Fresh(); R.Restore(S, W); Folk.Greeted(R.Told); fallFrom = S.Dad.Pos.y; Begin(); Keys.Keep(S.Dad.L.On, S.Dad.R.On); Now = Mode.Play; }
         void Begin() { Ui.Open(""); Eye.Film = false; Eye.Snap(S.Dad.Pos); Keys.LetGo(); Keys.Face(R.Yaw == 0 && R.Time == 0 ? 60 : R.Yaw, R.Pitch); acc = 0; song = -1; dusk = -1; Free(false); save = 2; apart = 0; }
-        public void Pause(bool on) { if (on && Now is Mode.Play or Mode.Film && on) { Now = Mode.Pause; Save(); Ui.Open("pause"); Free(true); Snd.Hold(true); } else if (!on && Now == Mode.Pause) { Now = Film > 0 ? Mode.Film : Mode.Play; Ui.Open(""); Free(false); Snd.Hold(false); Keys.LetGo(); } }
+        public void Pause(bool on) { if (on && Now is Mode.Play or Mode.Film && on) { Now = Mode.Pause; Save(); Ui.Open("pause"); Free(true); Snd.Hold(true); } else if (!on && Now == Mode.Pause) { Now = Film > 0 ? Mode.Film : Mode.Play; Ui.Open(""); Free(false); Snd.Hold(false); if (Now == Mode.Play) Keys.Keep(Keys.Latch ? Keys.I.Left : S.Dad.L.On, Keys.Latch ? Keys.I.Right : S.Dad.R.On); else Keys.LetGo(); } }
         public void Save() { if (Quiet || Robot != null || R == null || R.Stage >= 5 || Now is Mode.Boot or Mode.Title or Mode.Credits) return; R.Store(S, W); }
         /// <summary>The mouse belongs to the menu or to the ladder.</summary>
         public void Free(bool on) { bool m = Keys.Now != Keys.Dev.Touch; Cursor.lockState = on || !m ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = on && Keys.Now == Keys.Dev.Mouse; }
@@ -99,7 +99,7 @@ namespace WYUT
             bool run = Now is Mode.Play or Mode.Film or Mode.Credits; if (run)
             {
                 Inp i = Keys.I; if (Now != Mode.Play) { i = d.In; i.Move = Vector2.zero; i.Jump = false; i.Extend = i.Shuffle = 0; if (Film == 1) i.Left = i.Right = false; }
-                acc += dt; int n = 0; while (acc >= Sim.Dt && n++ < 12) { if (Robot != null) i = Robot.Next(); Tick(i); i.Jump &= n < 1; acc -= Sim.Dt; } if (acc >= Sim.Dt) acc = 0; k = acc / Sim.Dt; W.Draw(k); if (Now == Mode.Play) Extras(dt, d, l);
+                acc += dt; int n = 0; while (acc >= Sim.Dt && n++ < 12) { if (Robot != null) i = Robot.Next(); Tick(i); i.Jump &= n < 1; acc -= Sim.Dt; } if (acc >= Sim.Dt) acc = 0; k = acc / Sim.Dt; W.Draw(k); if (Keys.Latch) { bool out_ = d.Down && Keys.Now != Keys.Dev.Touch; Keys.Open(d.L.Torn || out_, d.R.Torn || out_); } if (Now == Mode.Play) Extras(dt, d, l);
             }
             else if (Now == Mode.Title) { idle += dt; W.Show_(idle); }
             if (Now != Mode.Pause) { Doug.Phone = Folk.OnCall; Doug.Frame(d, l, k, dt); Job.Frame(dt); } var v = d.Rb.linearVelocity; if (Director != null) { Director(dt); if (Film == 2) FilmT += dt; } else if (Now is Mode.Film or Mode.Credits) Filming(dt, v); else if (Now == Mode.Title) TitleShot(dt); else if (Now == Mode.Play) Eye.Frame(dt, Doug.P, v, Keys.I, d, l);

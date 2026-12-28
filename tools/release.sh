@@ -8,16 +8,21 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; V="${1:?usage: tools/release.sh <version>}"; DIST="$ROOT/dist"; mkdir -p "$DIST"; B="$ROOT/build/out"; N="while-youre-up-there"; T="While You're Up There"; export WYUT_OUT="$B"
 grep -q "Version = \"$V\"" "$ROOT/game/Assets/Editor/Setup.cs" || { echo "The game says it is another version: change Version in Editor/Setup.cs to $V first."; exit 1; }
+IFS=. read -r A1 A2 A3 <<< "$V"; CODE=$((A1 * 10000 + A2 * 100 + A3)); S_="$ROOT/game/ProjectSettings/ProjectSettings.asset"
+grep -q "bundleVersion: $V\$" "$S_" && grep -q "AndroidBundleVersionCode: $CODE\$" "$S_" && grep -q "iPhone: $CODE\$" "$S_" || { echo "ProjectSettings.asset has another version: it needs bundleVersion $V and build number $CODE (Android and iPhone)."; exit 1; }
+[ ! -d "$ROOT/build/out/mac/While You're Up There.app" ] || [ "${PLATFORMS:-all}" != none ] || [ "$(defaults read "$ROOT/build/out/mac/While You're Up There.app/Contents/Info.plist" CFBundleShortVersionString)" = "$V" ] || { echo "What is in build/out is another version: build it again."; exit 1; }
 make() { PROJ="$("$ROOT/tools/twin.sh" "$1")" LOG="$ROOT/build/logs/$2.log" "$ROOT/tools/unity.sh" "Build.$2" -buildTarget "$3"; }
 for P in ${PLATFORMS:-Web Mac Windows Linux Android iOS}; do case "$P" in none) ;; Android) "$ROOT/tools/android.sh";; iOS) "$ROOT/tools/ios.sh";; Web) make web Web WebGL;; Mac) make desk Mac OSXUniversal;; Windows) make desk Windows Win64;; Linux) make desk Linux Linux64;; esac; done
 
 readme() {
   echo "WHILE YOU'RE UP THERE $V for $1"; echo; echo "$2"; echo
   cat <<'TXT'
-Keyboard and mouse, or an Xbox controller. Left mouse button is your left hand, right mouse button
-is your right hand: hold them to hold on. The mouse swings the ladder, E and Q make it longer and
-shorter, W climbs. The game shows every other button as you need it. It saves exactly where you are,
-all the time, on this computer. That includes halfway through a fall.
+Keyboard with a mouse or a trackpad, or an Xbox controller. Left mouse button is your left hand,
+right mouse button is your right hand: hold them to hold on. On a trackpad nothing has to be held
+down: one click shuts or opens both hands, and Z and X do one hand each. Look around to swing the
+ladder, E and Q make it longer and shorter, W climbs. The game shows every other button as you need
+it. It saves exactly where you are, all the time, on this computer. That includes halfway through a
+fall.
 
 Free and open source (MIT, see LICENSE.txt). The typefaces have their own free licences,
 see FONT-LICENSES.txt. Website and source code: https://github.com/nearbycoder/while-youre-up-there
