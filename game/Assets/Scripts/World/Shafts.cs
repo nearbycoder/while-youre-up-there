@@ -23,7 +23,7 @@ namespace WYUT
             }
             void Step(RenderGraph g, string n, TextureHandle src, TextureHandle to, int p, UniversalResourceData res, bool shadow)
             {
-                using var b = g.AddRasterRenderPass<Data>(n, out var d); d.M = M; d.Src = src; d.Pass = p; if (src.IsValid()) b.UseTexture(src); b.UseTexture(res.cameraDepthTexture); if (shadow) b.UseTexture(res.mainShadowsTexture); b.UseAllGlobalTextures(true); b.SetRenderAttachment(to, 0, p == 2 ? AccessFlags.ReadWrite : AccessFlags.Write);
+                using var b = g.AddRasterRenderPass<Data>(n, out var d, "Shafts.cs", 0); d.M = M; d.Src = src; d.Pass = p; if (src.IsValid()) b.UseTexture(src); b.UseTexture(res.cameraDepthTexture); if (shadow) b.UseTexture(res.mainShadowsTexture); b.UseAllGlobalTextures(true); b.SetRenderAttachment(to, 0, p == 2 ? AccessFlags.ReadWrite : AccessFlags.Write);
                 b.SetRenderFunc((Data q, RasterGraphContext x) => { if (q.Src.IsValid()) Blitter.BlitTexture(x.cmd, q.Src, whole, q.M, q.Pass); else Blitter.BlitTexture(x.cmd, whole, q.M, q.Pass); });
             }
         }

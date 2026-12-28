@@ -13,7 +13,7 @@ static class IosPost
 
     static void Plist(string dir)
     {
-        string path = Path.Combine(dir, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(path); var r = p.root;
+        string path = Path.Combine(dir, "MainApp", "Info.plist"); if (!File.Exists(path)) path = Path.Combine(dir, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(path); var r = p.root;
         r.SetBoolean("ITSAppUsesNonExemptEncryption", false);      // the only encryption is what the system does for https, so the question need not be asked at every upload
         // With this set the system hands over every button of a controller and does not press things on the screen by itself.
         r.SetBoolean("GCSupportsControllerUserInteraction", true); var pads = r.CreateArray("GCSupportedGameControllers"); pads.AddDict().SetString("ProfileName", "ExtendedGamepad");
@@ -48,7 +48,7 @@ static class IosPost
 
     static void Project(string dir)
     {
-        string path = PBXProject.GetPBXProjectPath(dir); var p = new PBXProject(); p.ReadFromFile(path);
+        string path = Path.Combine(Directory.GetDirectories(dir, "*.xcodeproj")[0], "project.pbxproj"); var p = new PBXProject(); p.ReadFromFile(path);
         foreach (var t in new[] { p.GetUnityMainTargetGuid(), p.GetUnityFrameworkTargetGuid() }) p.AddBuildProperty(t, "OTHER_CFLAGS", "-ffile-prefix-map=$(PROJECT_DIR)=.");
         p.WriteToFile(path);
     }

@@ -34,6 +34,8 @@ namespace WYUT
         {
             at = default; float best = -1; for (int i = 0; i < tries; i++) { float a = (i * 137.5f + seed * 31) * Mathf.Deg2Rad, r = Mathf.Lerp(r0, r1, (i * 7 % tries) / (float)tries); var p = c + new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r); if (!Physics.Raycast(p + Vector3.up * 1.7f, Vector3.down, out var h, 1.7f + dy, 1 << Lay.World, QueryTriggerInteraction.Ignore) || h.normal.y < .97f) continue; p = h.point; if (Physics.CheckCapsule(p + Vector3.up * .5f, p + Vector3.up * 1.5f, .42f, Lay.Solid, QueryTriggerInteraction.Ignore)) continue; bool flat = true; for (int k = 0; k < 4 && flat; k++) { var q = p + Quaternion.Euler(0, k * 90, 0) * new Vector3(0, .5f, .42f); flat = Physics.Raycast(q, Vector3.down, out var h2, .6f, 1 << Lay.World) && Mathf.Abs(h2.point.y - p.y) < .06f; } if (!flat) continue; float s = 9; if (avoid != null) foreach (var q in avoid) s = Mathf.Min(s, new Vector2(q.x - p.x, q.z - p.z).magnitude); if (s > best) { best = s; at = p; } } return best > .8f;
         }
+        /// <summary>Puts somebody somewhere and leaves them there: for the trailer.</summary>
+        public bool Posed; public void Pose(Person p, Vector3 at, float yaw) { Posed = true; Show(p, true); Place(p, at, yaw); }
         void Perches()
         {
             var S = G.W.Steps; var all = new List<Vector3>(); foreach (var s in S) { all.Add(s.Dad); all.Add(s.Done); all.Add(s.Foot); all.Add((s.Dad + s.Done) / 2); } for (int i = 0; i < S.Count; i++) { var near = all.FindAll(q => (q - S[i].Done).sqrMagnitude < 100 && Mathf.Abs(q.y - S[i].Done.y) < 2); if (Spot(S[i].Done, 1.6f, 5.5f, near, out var at, .5f, 64)) { var d = S[i].Dad - at; perch.Add((at, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg)); } else perch.Add((Vector3.zero, 0)); }
@@ -75,7 +77,7 @@ namespace WYUT
         public void Frame(float dt)
         {
             var d = G.S.Dad; var p = d.Pos; StepAt = Nearest(p); busy -= dt; if (busy <= 0 && say.Count > 0) { sayWait -= dt; if (sayWait <= 0) { var q = say.Dequeue(); Speak(q.id); sayWait = say.Count > 0 ? say.Peek().wait : 0; } } if (fallCall > 0) { fallCall -= dt; if (fallCall <= 0 && !Ringing) Ring(Pick("wife_fall")); }
-            Phone(dt); garyHush -= dt; garyIdle -= dt; Beer(dt, p, d); Safety(dt, p, d); Watchers(dt, p); if (Gary.On) Draw(Gary, dt); if (Pam.On) Draw(Pam, dt); foreach (var c in crowd) if (c.On) Draw(c, dt);
+            if (!Posed) { Phone(dt); garyHush -= dt; garyIdle -= dt; Beer(dt, p, d); Safety(dt, p, d); Watchers(dt, p); } if (Gary.On) Draw(Gary, dt); if (Pam.On) Draw(Pam, dt); foreach (var c in crowd) if (c.On) Draw(c, dt);
         }
         void Beer(float dt, Vector3 p, Dad d)
         {

@@ -85,7 +85,7 @@ Shader "WYUT/World"
                 float3 r = reflect(-view, n); half3 env = lerp(SkyBase(r), amb, saturate(rough*1.4)); half fr = Pow4(1-nv)*(1-rough*.8); c += env*(f0+(1-f0)*fr*.6)*occ*lerp(.5, 1, smooth);
                 if (_Rim > 0) { half e = pow(1-nv, 3); half3 lit = _SunCol.rgb*(.25+.75*sh)*saturate(dot(n, _SunDir.xyz)*.6+.5)*.42+_Horizon.rgb*.30; c += _Rim*e*lit*(.35+.65*sqrt(max(alb, 1e-4)))*occ; }
                 c += dif*Caustic(i.ws, on, nl)*sun*occ; if (i.ws.y < _WetY.z) c = lerp(half3(.012, .075, .085)*(_SunCol.rgb*.3+_Zenith.rgb*.8), c, exp(i.ws.y*half3(1.1, .62, .55))); // the sea swallows what is deep in it
-                float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*saturate(dot(n, tb/bd)*.7+.3)*Lamp(bd);
+                float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*lerp(saturate(dot(n, tb/bd)*.55+.45), .72+.28*n.y, smoothstep(30, 130, bd))*(1+1.5*smoothstep(50, 150, bd))*Lamp(bd)*(.45+.55*occ);
                 c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(Haze(c, i.ws), 1);
             }
             ENDHLSL
