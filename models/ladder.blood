@@ -1,0 +1,49 @@
+/// The ladder. It is on the screen for the whole game, so it gets rivets.
+namespace bloodshot.wyut
+
+/// A rail seen from its end: a web with two flanges, each with a little lip.
+priv fn rail(s: f32) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for (x, z) in [(-0.0035f32, -0.034f32), (-0.0035, 0.034), (-0.0130, 0.034), (-0.0130, 0.029), (-0.0165, 0.029), (-0.0165, 0.0385), (0.0145, 0.0385), (0.0165, 0.0365), (0.0165, 0.029), (0.0130, 0.029), (0.0130, 0.034), (0.0035, 0.034), (0.0035, -0.034), (0.0130, -0.034), (0.0130, -0.029), (0.0165, -0.029), (0.0165, -0.0365), (0.0145, -0.0385), (-0.0165, -0.0385), (-0.0165, -0.029), (-0.0130, -0.029), (-0.0130, -0.034)] { o.push(pt(x * s, z)) }; o }
+/// A rung seen from its end: round underneath, flat and grooved on top.
+priv fn rung() -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for i in 0..6 { let x = 0.0150 - i.to_f32() * 0.0060; o.push(pt(x, 0.0145)); o.push(pt(x - 0.0022, 0.0118)); o.push(pt(x - 0.0038, 0.0118)) }; for i in 0..11 { let a = 3.05 + i.to_f32() * 0.330; o.push(pt(cs(a) * 0.0176, sn(a) * 0.0172)) }; o }
+priv fn along_x(m: bloodshot.Mesh3D, y: f32) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, bloodshot.Transform3D { x: v(0.0, 0.0, -1.0), y: v(0.0, 1.0, 0.0), z: v(1.0, 0.0, 0.0), origin: v(0.0, y, 0.0) }); o }
+priv fn up_y(m: bloodshot.Mesh3D, x: f32, y: f32) -> bloodshot.Mesh3D { let o = mesh(); put(mut o, m, bloodshot.Transform3D { x: v(1.0, 0.0, 0.0), y: v(0.0, 0.0, 1.0), z: v(0.0, -1.0, 0.0), origin: v(x, y, 0.0) }); o }
+/// One sticker per gap between two rungs, so that no rivet ever sits on a word. Reads up the outside of the rail.
+priv fn sticker(mut m: Model, s: f32, first: u64, words: [str], mat: str, ink_: str, h: f32) {
+    let x = s * 0.2142; let b = mesh(); let t = mesh()
+    for i in 0..words.len { let y = 0.15 + ((first + i).to_f32() + 0.5) * 0.305; box_c(mut b, v(x, y, 0.0), v(0.0012, 0.236, 0.056), 0.0); put(mut t, text(words[i], h, 0.0008, 0.0), bloodshot.Transform3D { x: v(0.0, 1.0, 0.0), y: v(0.0, 0.0, s), z: v(s, 0.0, 0.0), origin: v(x + 0.0008 * s, y, -h * 0.5 * s) }) }
+    m.add("root", mat, move b); m.add("root", ink_, move t)
+}
+pub fn ladder(fly: bool) -> Model {
+    let m = Model { name: if fly { "ladder_fly" } else { "ladder_base" } }; let a = mesh(); let y = mesh(); let g = mesh(); let f = mesh(); let l = 3.30
+    for s in [-1.0f32, 1.0f32] { put(mut a, up_y(bloodshot.Mesh3D.extrude_polygon(rail(1.0).view_of(), [], bloodshot.ExtrudeOptions { depth: l - 0.03, bevel: 0.0, bevel_segments: 1u32, centered: true }), 0.21 * s, (l + 0.03) * 0.5), at(0.0, 0.0, 0.0)) }
+    let r = bloodshot.Mesh3D.extrude_polygon(rung().view_of(), [], bloodshot.ExtrudeOptions { depth: 0.424, bevel: 0.0, bevel_segments: 1u32, centered: true }); let rs = r.creased_normals(34.0)
+    for i in 0..11 {
+        let h = 0.15 + i.to_f32() * 0.305; put(mut a, along_x(rs, h), at(0.0, 0.0, 0.0))
+        for s in [-1.0f32, 1.0f32] { put(mut y, lathe([p(0.0, 0.0), p(0.0245, 0.0), p(0.0245, 0.0020), p(0.0215, 0.0052), p(0.0185, 0.0056), p(0.0, 0.0050)], 12u32), turn(v(0.0, 0.0, 1.0), -90.0 * s, v(0.2135 * s, h, 0.0))); put(mut y, lathe([p(0.0, 0.0), p(0.0225, 0.0), p(0.0205, 0.0050), p(0.0178, 0.0065)], 12u32), turn(v(0.0, 0.0, 1.0), 90.0 * s, v(0.2065 * s, h, 0.0))) }
+    }
+    if fly {
+        for s in [-1.0f32, 1.0f32] {
+            // caps on top, guides at the bottom, and the hooks that hold it to a rung
+            put(mut g, bloodshot.Mesh3D.slab_segs(v(0.048, 0.095, 0.094), 0.016, 3), at(0.21 * s, 3.305, 0.0)); for k in 0..4 { box_c(mut g, v(0.21 * s, 3.275 + 0.016 * k.to_f32(), 0.0), v(0.052, 0.005, 0.098), 0.001) }
+            box_c(mut g, v(0.21 * s, 0.030, 0.0), v(0.040, 0.060, 0.084), 0.006)
+            let hook = slab([pt(-0.024, 0.075), pt(0.020, 0.075), pt(0.026, 0.020), pt(0.026, -0.050), pt(0.010, -0.078), pt(-0.030, -0.078), pt(-0.040, -0.060), pt(-0.022, -0.052), pt(-0.004, -0.046), pt(-0.008, -0.010), pt(-0.024, 0.010)], 0.020, 0.003); put(mut y, hook, bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(0.0, 1.0, 0.0), z: v(-1.0, 0.0, 0.0), origin: v(0.172 * s, 0.205, -0.030) }); rod(mut y, v(0.155 * s, 0.255, -0.026), v(0.192 * s, 0.255, -0.026), 0.007); put(mut y, bloodshot.Mesh3D.hex_nut(0.017, 0.007, 0.003, 0.001), turn(v(0.0, 0.0, 1.0), 90.0, v(0.158 * s, 0.255, -0.026)))
+        }
+        // the rope is tied to the bottom rung of this one, by somebody in a hurry
+        let k = mesh(); for i in 0..4 { put(mut k, bloodshot.Mesh3D.icosphere(1.0, 1u32), bloodshot.Transform3D { x: v(0.011, 0.0, 0.0), y: v(0.0, 0.0225, 0.0), z: v(0.0, 0.0, 0.0225), origin: v(-0.018 + i.to_f32() * 0.0115, 0.150, 0.0) }) }; pipe(mut k, [v(0.020, 0.140, 0.018), v(0.034, 0.110, 0.026), v(0.028, 0.070, 0.020), v(0.040, 0.030, 0.024)], 0.0055, 0.0050, 6u64, 3u64); m.add("root", "rope", move k)
+        sticker(mut m, 1.0, 7u64, ["DO NOT", "STAND", "HERE"], "red", "white", 0.040); sticker(mut m, -1.0, 7u64, ["SERIOUSLY", "DOUG"], "yellow", "black", 0.036)
+    } else {
+        for s in [-1.0f32, 1.0f32] {
+            // swivel shoes: bracket, bolt, ribbed rubber with a spike in case of ice
+            for e in [-1.0f32, 1.0f32] { box_c(mut y, v((0.21 + 0.0205 * e) * s, 0.068, 0.0), v(0.004, 0.095, 0.052), 0.0015) }; rod(mut y, v(0.182 * s, 0.072, 0.0), v(0.238 * s, 0.072, 0.0), 0.0075); for e in [-1.0f32, 1.0f32] { put(mut y, bloodshot.Mesh3D.hex_nut(0.022, 0.008, 0.004, 0.0015), turn(v(0.0, 0.0, 1.0), 90.0, v((0.21 + 0.0290 * e) * s, 0.072, 0.0))) }; box_c(mut y, v(0.21 * s, 0.032, 0.0), v(0.052, 0.006, 0.100), 0.002)
+            put(mut f, bloodshot.Mesh3D.slab_segs(v(0.060, 0.026, 0.112), 0.007, 3), at(0.21 * s, 0.017, 0.0)); for k in 0..7 { box_c(mut f, v(0.21 * s, 0.0035, -0.045 + 0.015 * k.to_f32()), v(0.058, 0.007, 0.008), 0.0) }
+            box_c(mut g, v(0.21 * s, 3.302, 0.0), v(0.0405, 0.060, 0.084), 0.006); box_c(mut y, v(0.21 * s, 3.235, 0.046), v(0.040, 0.050, 0.018), 0.004)
+        }
+        // pulley and rope, on the side away from the other half
+        let c = v(0.050, 3.150, -0.034); let sh = lathe([p(0.0, -0.007), p(0.024, -0.007), p(0.024, -0.004), p(0.017, 0.0), p(0.024, 0.004), p(0.024, 0.007), p(0.0, 0.007)], 22u32); put(mut y, sh, turn(v(0.0, 0.0, 1.0), 90.0, c)); for e in [-0.0105f32, 0.0105f32] { strut(mut y, v(0.050 + e, 3.215, -0.012), v(0.050 + e, 3.130, -0.036), 0.003, 0.024) }; rod(mut y, v(0.034, 3.150, -0.034), v(0.066, 3.150, -0.034), 0.005)
+        let ro = mesh(); let pts: Vec<bloodshot.V3> = []; for i in 0..9 { let t = i.to_f32() / 8.0; pts.push(v(0.050 + 0.010 * sn(t * 9.0) * t * (1.0 - t), 0.62 + t * 2.53, -0.060 - 0.010 * sn(t * 3.14))) }; pipe(mut ro, pts.view_of(), 0.0055, 0.0055, 6u64, 3u64); for i in 0..4 { put(mut ro, bloodshot.Mesh3D.icosphere(1.0, 1u32), bloodshot.Transform3D { x: v(0.010, 0.0, 0.0), y: v(0.0, 0.0235, 0.0), z: v(0.0, 0.0, 0.0235), origin: v(0.036 + i.to_f32() * 0.0110, 0.455, 0.0) }) }; pipe(mut ro, [v(0.050, 0.64, -0.0605), v(0.050, 0.54, -0.045), v(0.052, 0.47, -0.022)], 0.0055, 0.0055, 6u64, 3u64); pipe(mut ro, [v(0.066, 0.450, -0.018), v(0.090, 0.410, -0.030), v(0.096, 0.330, -0.026), v(0.084, 0.250, -0.030)], 0.0055, 0.0050, 6u64, 3u64); m.add("root", "rope", move ro)
+        sticker(mut m, 1.0, 3u64, ["20 FT", "HEAVY", "DUTY"], "yellow", "black", 0.044); sticker(mut m, -1.0, 4u64, ["DANGER", "LADDER"], "red", "white", 0.042); sticker(mut m, -1.0, 8u64, ["DOUG'S"], "white", "navy", 0.040)
+    }
+    // seven hours of being dropped off things
+    m.dyed("root", "alu", move a, |q, n| ink(0x6E6A62, 0.10 + 0.30 * ramp(0.35, 0.9, fuzz(q, 21.0) + 0.5 * fuzz(q, 67.0)))); m.add("root", "orange", move g); m.add("root", "steel", move y); if !fly { m.dyed("root", "rubber", move f, |q, n| ink(0x7A6A54, 0.35 * ramp(0.012, 0.0, q.y))) }
+    m
+}

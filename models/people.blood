@@ -4,7 +4,7 @@
 namespace bloodshot.wyut
 
 @derive(Copy)
-pub enum Bit { Shirt, Shorts, Belt, Belly, Sleeve, UpArm, ForeArm, Hand, HandOpen, Leg, ThighSkin, Shin, Shoe, Sole, Head, Hair, Stache, Cap, Bucket, HardHat, Bun, Vest, Goatee, Brow, CapFront, HatBand, Foot, Flop, Bands, Trim, Gargoyle, Duck }
+pub enum Bit { Shirt, Shorts, Belt, Belly, Sleeve, UpArm, ForeArm, Hand, HandOpen, Leg, ThighSkin, Shin, Shoe, Sole, Head, Hair, Stache, Cap, Bucket, HardHat, Bun, Vest, Goatee, Brow, CapFront, HatBand, Foot, Flop, Bands, Trim }
 /// Whose. The numbers are how much of each thing there is.
 @derive(Copy)
 pub struct Who { pub id: u32, pub belly: f32, pub wide: f32, pub jowl: f32, pub nose: f32 }
@@ -252,8 +252,6 @@ impl bloodshot.SdfField for Flesh {
                 let b = q.sub(v(0.0, 0.172, -0.138)); let twist = 0.0034 * sn(std.f32.atan2(b.x, b.y) * 3.0 + b.length() * 190.0); un(d, v(b.x, b.y, b.z * 1.15).length() - 0.040 + twist, 0.008)
             },
             .Vest => { let d = cloth(q, w) - 0.0100; vesty(cut(d, -(d + 0.012), 0.001), q, 0.0) },
-            .Gargoyle => sculpt(90u32, q),
-            .Duck => sculpt(91u32, q),
         }
     }
 }
@@ -284,7 +282,6 @@ priv fn shoe(q: bloodshot.V3) -> f32 {
     cut(d, -(cap(q, v(0.0, 0.10, -0.014), v(0.0, 0.028, -0.012), 0.0415, 0.0360)), 0.005)
 }
 
-priv fn cells(a: f32) -> u32 { (a.to_u32() / 8u32 + 1u32) * 8u32 }
 /// Sculpted fine, then thinned out to about this many triangles, with the normals taken from the sculpture itself.
 pub fn flesh(k: Bit, w: Who, lo: bloodshot.V3, hi: bloodshot.V3, step: f32, keep: u64) -> bloodshot.Mesh3D {
     let f = Flesh { k, w }; let s = hi.sub(lo)

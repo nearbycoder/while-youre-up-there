@@ -64,7 +64,7 @@ namespace WYUT
         static readonly Dictionary<string, PhysicsMaterial> all = new();
         public static PhysicsMaterial Get(string n) { if (all.TryGetValue(n, out var m) && m) return m; float mu = n switch { "ice" => .035f, "slide" => .02f, "snow" => .5f, "metal" => .52f, "wood" => .66f, "rail" => .45f, "tarp" => .4f, "slope" => .16f, _ => .72f }; m = new PhysicsMaterial(n) { dynamicFriction = mu, staticFriction = mu * 1.1f, bounciness = 0, frictionCombine = n is "ice" or "slide" or "slope" ? PhysicsMaterialCombine.Minimum : PhysicsMaterialCombine.Average }; return all[n] = m; }
         /// <summary>Which sound it makes when something metal meets it: the pattern decides.</summary>
-        public static string For(Mat m) => m.M.r switch { Mat.Grass or Mat.Dirt or Mat.Leaf => "grass", Mat.Wood or Mat.Bark => "wood", Mat.Iron or Mat.Rust => "metal", Mat.Snow => "snow", _ => m.M.a > 128 ? "metal" : "stone" };
+        public static string For(Mat m) => m.M.r switch { Mat.Grass or Mat.Dirt or Mat.Leaf => "grass", Mat.Wood or Mat.Bark or Mat.GrainX or Mat.GrainY or Mat.GrainZ => "wood", Mat.Iron or Mat.Rust => "metal", Mat.Snow => "snow", _ => m.M.a > 128 ? "metal" : "stone" };
     }
     /// <summary>
     /// The builder. Everything in the world that was not modelled in the workshop is put together from these few shapes, with the picture and the collider made

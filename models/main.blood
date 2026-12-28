@@ -7,7 +7,9 @@ priv fn make(name: str) -> Option<Model> {
     if name == "pam" { return .Some(pam()) }
     if name == "ladder_base" { return .Some(ladder(false)) }
     if name == "ladder_fly" { return .Some(ladder(true)) }
-    if name == "car" { return .Some(car()) }
+    if name == "car" { return .Some(saloon(.Sedan, "car")) }
+    if name == "wagon" { return .Some(saloon(.Wagon, "wagon")) }
+    if name == "pickup" { return .Some(saloon(.Pickup, "pickup")) }
     if name == "van" { return .Some(van()) }
     if name == "bus" { return .Some(bus()) }
     if name == "bulb" { return .Some(bulb(false)) }
@@ -42,7 +44,7 @@ priv fn make(name: str) -> Option<Model> {
     if name == "duck" { return .Some(duck()) }
     .None
 }
-priv const ALL: [str; 38] = ["doug", "gary", "pam", "ladder_base", "ladder_fly", "car", "van", "bus", "bulb", "bulb_big", "phone", "beer", "lawnchair", "streetlamp", "hydrant", "mailbox", "sawhorse", "grill", "gnome", "flamingo", "oak", "oak_far", "pine", "pine_snow", "rock0", "rock1", "rock2", "dish", "gondola", "coaster", "container", "chairlift", "hook", "barrel", "cone", "gargoyle", "duck", "letters"]
+priv const ALL: [str; 40] = ["doug", "gary", "pam", "ladder_base", "ladder_fly", "car", "wagon", "pickup", "van", "bus", "bulb", "bulb_big", "phone", "beer", "lawnchair", "streetlamp", "hydrant", "mailbox", "sawhorse", "grill", "gnome", "flamingo", "oak", "oak_far", "pine", "pine_snow", "rock0", "rock1", "rock2", "dish", "gondola", "coaster", "container", "chairlift", "hook", "barrel", "cone", "gargoyle", "duck", "letters"]
 
 pub fn main() -> u8 {
     provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {

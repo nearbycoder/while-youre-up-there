@@ -11,7 +11,10 @@ pub fn text_width(s: str) -> f32 { let w = 0.0f32; for b in std.bytes.of_str(s) 
 pub fn text(s: str, h: f32, depth: f32, bevel: f32) -> bloodshot.Mesh3D {
     let m = mesh(); let x = -text_width(s) * 0.5
     for b in std.bytes.of_str(s) { match find(b.to_u64()) { .Some { value } => { put(mut m, glyph(value, h, depth, bevel), at(x * h, 0.0, 0.0)); x += LW[value] }, .None => { x += 0.34 } } }
-    m
+    if bevel > 0.0 || depth > 0.012 { return m }
+    // thin ones are paint or stickers: only the face is ever seen
+    let o = mesh(); let i = 0u64; while i + 2 < m.indices.len() { let (a, b, c) = (m.indices[i].to_u64(), m.indices[i + 1].to_u64(), m.indices[i + 2].to_u64()); if m.normals[a].z > 0.5 { smooth3(mut o, m.positions[a], m.positions[b], m.positions[c], m.normals[a], m.normals[b], m.normals[c]) }; i += 3 }
+    o
 }
 pub fn glyph(i: u64, h: f32, depth: f32, bevel: f32) -> bloodshot.Mesh3D {
     let m = mesh(); let c = LG[i * 3 + 1]; let end = c + LG[i * 3 + 2]

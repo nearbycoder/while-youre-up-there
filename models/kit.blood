@@ -48,8 +48,13 @@ pub fn Model.bytes(m: Model) -> Vec<u8> {
 
 // ------------------------------------------------------------------ shorthand
 pub fn mesh() -> bloodshot.Mesh3D { bloodshot.Mesh3D {} }
-pub fn bar(mut m: bloodshot.Mesh3D, lo: bloodshot.V3, hi: bloodshot.V3, r: f32) { m.push_beveled_aabb(lo, hi, r, 2) }
-pub fn box_c(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32) { let h = s.mul(0.5); m.push_beveled_aabb(c.sub(h), c.add(h), r, 2) }
+/// A box. Its edges are chamfered with one face each, softly shaded; r = 0 leaves them sharp and costs a quarter as much.
+pub fn bar(mut m: bloodshot.Mesh3D, lo: bloodshot.V3, hi: bloodshot.V3, r: f32) {
+    if r > 0.0 { m.push_beveled_aabb(lo, hi, r, 1); return }
+    let a = v(lo.x, lo.y, lo.z); let b = v(hi.x, lo.y, lo.z); let c = v(hi.x, hi.y, lo.z); let d = v(lo.x, hi.y, lo.z); let e = v(lo.x, lo.y, hi.z); let f = v(hi.x, lo.y, hi.z); let g = v(hi.x, hi.y, hi.z); let h = v(lo.x, hi.y, hi.z)
+    for (i, j, k, l) in [(e, f, g, h), (b, a, d, c), (f, b, c, g), (a, e, h, d), (h, g, c, d), (a, b, f, e)] { flat3(mut m, i, j, k); flat3(mut m, i, k, l) }
+}
+pub fn box_c(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32) { let h = s.mul(0.5); bar(mut m, c.sub(h), c.add(h), r) }
 pub fn rod(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32) { m.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: 12, cap: true }) }
 pub fn cone(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, n: u64) { m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: n, cap: true }) }
 pub fn put(mut m: bloodshot.Mesh3D, o: bloodshot.Mesh3D, x: bloodshot.Transform3D) { m.push_mesh(o, x) }
@@ -147,3 +152,71 @@ pub fn pipe(mut m: bloodshot.Mesh3D, pts: [bloodshot.V3], r0: f32, r1: f32, side
     let k: Vec<bloodshot.Sweep3D> = []; for i in 0..pts.len { let r = r0 + (r1 - r0) * i.to_f32() / (pts.len - 1).to_f32(); k.push(bloodshot.section3d(pts[i], r, r)) }
     m.sweep(k.view_of(), v(1.0, 0.13, 0.07), sides, steps)
 }
+
+/// Which way a decal is pressed on: from the front (+Z), the back, the right (+X), the left, or from above. Drawn in the XY plane as seen by whoever is pressing.
+@derive(Copy)
+pub enum From { Front, Back, Right, Left, Above }
+priv fn seen(d: From, x: f32, y: f32) -> (bloodshot.V3, bloodshot.V3) {
+    match d {
+        .Front => (v(x, y, 9.0), v(0.0, 0.0, -1.0)), .Back => (v(-x, y, -9.0), v(0.0, 0.0, 1.0)), .Right => (v(9.0, y, -x), v(-1.0, 0.0, 0.0)), .Left => (v(-9.0, y, x), v(1.0, 0.0, 0.0)), .Above => (v(x, 9.0, -y), v(0.0, -1.0, 0.0)),
+    }
+}
+/// Lays flat shapes onto a sculpture: windows, panel gaps, badges. Only their faces are kept. `grid` is how finely they are cut up to follow it.
+pub fn onto<F: bloodshot.SdfField>(m: bloodshot.Mesh3D, f: F, from: From, grid: f32, proud: f32) -> bloodshot.Mesh3D {
+    let d = dice(m, grid); let o = mesh(); if d.positions.len() == 0 { return o }; let z = d.positions[0].z; for p in d.positions { z = mx(z, p.z) }
+    let i = 0u64
+    while i + 2 < d.indices.len() {
+        let front = true; for k in 0..3 { if d.positions[d.indices[i + k].to_u64()].z < z - 0.0001 { front = false } }
+        if front {
+            let c: Vec<bloodshot.V3> = []; let nn: Vec<bloodshot.V3> = []; let lost = false
+            for k in 0..3 {
+                let q = d.positions[d.indices[i + k].to_u64()]; let (a, dir) = seen(from, q.x, q.y); let t = 0.0f32; for n in 0..90 { let e = f.dist(a.add(dir.mul(t))); if e < 0.0003 { break }; t += e * 0.85; if t > 17.0 { break } }
+                if t > 16.0 { lost = true }; let p = a.add(dir.mul(t)); let h = 0.004; let n = v(f.dist(v(p.x + h, p.y, p.z)) - f.dist(v(p.x - h, p.y, p.z)), f.dist(v(p.x, p.y + h, p.z)) - f.dist(v(p.x, p.y - h, p.z)), f.dist(v(p.x, p.y, p.z + h)) - f.dist(v(p.x, p.y, p.z - h))).unit(); c.push(p.add(n.mul(proud))); nn.push(n)
+            }
+            if !lost { smooth3(mut o, c[0], c[1], c[2], nn[0], nn[1], nn[2]) }
+        }
+        i += 3
+    }
+    o
+}
+pub fn pt(x: f32, y: f32) -> bloodshot.Point2 { bloodshot.Point2 { x, y } }
+/// A flat plate cut to an outline.
+pub fn plate(pts: [bloodshot.Point2]) -> bloodshot.Mesh3D { bloodshot.Mesh3D.extrude_polygon(pts, [], bloodshot.ExtrudeOptions { depth: 0.01, bevel: 0.0, bevel_segments: 1u32, centered: true }) }
+/// The outline with its corners rounded off.
+pub fn soft(pts: [bloodshot.Point2], r: f32) -> Vec<bloodshot.Point2> {
+    let o: Vec<bloodshot.Point2> = []; let n = pts.len
+    for i in 0..n {
+        let a = pts[(i + n - 1) % n]; let b = pts[i]; let c = pts[(i + 1) % n]; let la = mx(0.0001, v(a.x - b.x, a.y - b.y, 0.0).length()); let lc = mx(0.0001, v(c.x - b.x, c.y - b.y, 0.0).length()); let k = mn(r, mn(la, lc) * 0.45)
+        let p = pt(b.x + (a.x - b.x) / la * k, b.y + (a.y - b.y) / la * k); let q = pt(b.x + (c.x - b.x) / lc * k, b.y + (c.y - b.y) / lc * k)
+        for j in 0..5 { let t = j.to_f32() / 4.0; let u = 1.0 - t; o.push(pt(u * u * p.x + 2.0 * u * t * b.x + t * t * q.x, u * u * p.y + 2.0 * u * t * b.y + t * t * q.y)) }
+    }
+    o
+}
+/// Grown (or shrunk) all round.
+pub fn grown(pts: [bloodshot.Point2], g: f32) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; let n = pts.len; let area = 0.0f32; for i in 0..n { let a = pts[i]; let b = pts[(i + 1) % n]; area += a.x * b.y - b.x * a.y }; let s = if area > 0.0 { g } else { -g }; for i in 0..n { let a = pts[(i + n - 1) % n]; let b = pts[i]; let c = pts[(i + 1) % n]; let d1 = v(b.x - a.x, b.y - a.y, 0.0).unit(); let d2 = v(c.x - b.x, c.y - b.y, 0.0).unit(); let n1 = v(d1.y, -d1.x, 0.0); let n2 = v(d2.y, -d2.x, 0.0); let h = n1.add(n2).unit(); let k = s / mx(0.5, h.dot(n1)); o.push(pt(b.x + h.x * k, b.y + h.y * k)) }; o }
+/// A closed line this wide round an outline.
+pub fn line_round(pts: [bloodshot.Point2], w: f32) -> bloodshot.Mesh3D { let m = mesh(); for i in 0..pts.len { stroke(mut m, pts[i], pts[(i + 1) % pts.len], w) }; m }
+pub fn line_along(pts: [bloodshot.Point2], w: f32) -> bloodshot.Mesh3D { let m = mesh(); for i in 0..(pts.len - 1) { stroke(mut m, pts[i], pts[i + 1], w) }; m }
+priv fn stroke(mut m: bloodshot.Mesh3D, a: bloodshot.Point2, b: bloodshot.Point2, w: f32) { let d = v(b.x - a.x, b.y - a.y, 0.0).unit(); let n = v(-d.y * w * 0.5, d.x * w * 0.5, 0.0); let e = d.mul(w * 0.35); let p = v(a.x, a.y, 0.0).sub(e); let q = v(b.x, b.y, 0.0).add(e); let u = v(0.0, 0.0, 1.0); smooth3(mut m, p.sub(n), q.sub(n), q.add(n), u, u, u); smooth3(mut m, p.sub(n), q.add(n), p.add(n), u, u, u) }
+/// How far inside or outside a flat outline a point is.
+pub fn poly(pts: [bloodshot.Point2], x: f32, y: f32) -> f32 {
+    let best = 1.0e9f32; let inside = false; let n = pts.len; let j = n - 1
+    for i in 0..n { let a = pts[i]; let b = pts[j]; let ex = b.x - a.x; let ey = b.y - a.y; let wx = x - a.x; let wy = y - a.y; let t = mx(0.0, mn(1.0, (wx * ex + wy * ey) / mx(0.0000001, ex * ex + ey * ey))); let dx = wx - ex * t; let dy = wy - ey * t; best = mn(best, dx * dx + dy * dy); if (a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x { inside = !inside }; j = i }
+    let d = std.f32.sqrt(best); if inside { -d } else { d }
+}
+/// Sculpts any field: about `keep` triangles, normals from the field itself.
+pub fn carve<F: bloodshot.SdfField>(f: F, lo: bloodshot.V3, hi: bloodshot.V3, step: f32, keep: u64) -> bloodshot.Mesh3D {
+    let s = hi.sub(lo); let g = bloodshot.SdfGrid { min: lo, max: hi, nx: cells(s.x / step), ny: cells(s.y / step), nz: cells(s.z / step), lipschitz: 2.4 }
+    let r = try { bloodshot.sdf_mesh_field(f, g)?.mesh } catch { bloodshot.Error { .. } => mesh() }
+    let o = if r.indices.len() / 3 > keep { r.decimated(bloodshot.DecimateSpec { target_tris: keep.to_u32(), crease_deg: 70.0 }) } else { move r }
+    bloodshot.sdf_recompute_normals(mut o, f, step * 0.42); o
+}
+pub fn cells(a: f32) -> u32 { (a.to_u32() / 8u32 + 1u32) * 8u32 }
+
+/// A smooth curve through points, at 0..1.
+pub fn along(p: [bloodshot.V3], t: f32) -> bloodshot.V3 {
+    let n = p.len - 1; let x = mx(0.0, mn(0.99999, t)) * n.to_f32(); let i = x.to_u64(); let u = x - i.to_f32(); let a = p[if i > 0 { i - 1 } else { 0u64 }]; let b = p[i]; let c = p[i + 1]; let d = p[if i + 2 < p.len { i + 2 } else { p.len - 1 }]
+    b.mul(2.0).add(c.sub(a).mul(u)).add(a.mul(2.0).sub(b.mul(5.0)).add(c.mul(4.0)).sub(d).mul(u * u)).add(b.mul(3.0).sub(a).sub(c.mul(3.0)).add(d).mul(u * u * u)).mul(0.5)
+}
+/// How far from a bent bar that follows the curve, as thick at each point as it says.
+pub fn curl(q: bloodshot.V3, p: [bloodshot.V3], r: [f32], n: u64) -> f32 { let d = 9.0f32; let a = p[0]; let ra = r[0]; for i in 1..(n + 1) { let t = i.to_f32() / n.to_f32(); let b = along(p, t); let x = mn(t, 0.99999) * (r.len - 1).to_f32(); let k = x.to_u64(); let rb = r[k] + (r[k + 1] - r[k]) * (x - k.to_f32()); d = un(d, cap(q, a, b, ra, rb), 0.004); a = b; ra = rb }; d }

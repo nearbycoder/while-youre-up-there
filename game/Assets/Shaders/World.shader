@@ -53,6 +53,11 @@ Shader "WYUT/World"
                 else if (L == 17) { trans = .55; half2 q = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, (abs(on.y) > .6 ? i.os.xz : i.os.xy+i.os.zz*.7)*.9).rg; alb *= .55+.95*q.g; n = normalize(n+(half3(q.g, q.r, q.g)-.5)*1.3); }
                 else if (L == 18) { alb *= .35; smooth = .96; metal = .35; }
                 else if (L == 19) trans = .5;
+                else if (L >= 23 && L <= 25)
+                {   // sawn wood: the grain runs along one axis of the thing itself, so a small board looks like a board and not like a floor
+                    float3 q = i.os; float2 g = L == 23 ? float2(q.x, q.y+q.z*1.31) : L == 24 ? float2(q.y, q.x+q.z*1.31) : float2(q.z, q.x+q.y*1.31); half w = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, float2(g.x*.23, g.y*.9)).r, f = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, float2(g.x*.32, g.y*6.5)).g, r = frac(g.y*23+w*7); r = smoothstep(0, .75, r)*smoothstep(1, .86, r);
+                    alb *= (.66+.42*r)*(.72+.52*f); alb = lerp(alb, alb*half3(1.12, .94, .78), w); smooth *= .7+.5*r; half e = r-.5; n = normalize(n+TransformObjectToWorldDir(L == 23 ? half3(0, e, e) : L == 24 ? half3(e, 0, e) : half3(e, e, 0), false)*.10);
+                }
                 else if (L == 22)
                 {   // Gary's shirt: big pale flowers, dark leaves, no taste. Drawn from where you are on the shirt, so it is sharp however close you get.
                     float rr = length(i.os.xz) < .115 ? .085 : .19; float2 u = float2(atan2(i.os.x, i.os.z)*rr, i.os.y)/.086; if (abs(on.y) > .74) u = i.os.xz/.086;

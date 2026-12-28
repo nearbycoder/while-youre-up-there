@@ -1,0 +1,22 @@
+/// What grows.
+namespace bloodshot.wyut
+
+pub fn hedgehog_tree(kind: u32) -> Model { // 0 oak, 1 pine, 2 snowy pine
+    let m = Model { name: if kind == 0u32 { "oak" } else if kind == 3u32 { "oak_far" } else if kind == 1u32 { "pine" } else { "pine_snow" } }; let t = mesh(); let l = mesh()
+    if kind == 0u32 || kind == 3u32 {
+        cone(mut t, v(0.0, -0.3, 0.0), v(0.05, 1.5, 0.0), 0.24, 0.17, 10u64); cone(mut t, v(0.05, 1.45, 0.0), v(-0.10, 3.4, 0.1), 0.17, 0.09, 9u64); cone(mut t, v(0.05, 1.7, 0.0), v(0.9, 3.0, 0.3), 0.11, 0.05, 7u64); cone(mut t, v(0.0, 1.9, 0.0), v(-0.8, 3.0, -0.4), 0.10, 0.05, 7u64)
+        for i in 0..11 { let a = i.to_f32() * 2.4; let r = if i < 7 { 1.15 } else { 0.5 }; let y = if i < 7 { 3.1 + 0.35 * sn(a * 3.1) } else { 4.1 + 0.3 * sn(a * 2.0) }; put(mut l, blob(0.95 + 0.22 * sn(a * 1.7), i, if kind == 3u32 { 1u32 } else { 2u32 }), at(sn(a) * r, y, cs(a) * r)) }
+    } else {
+        cone(mut t, v(0.0, -0.3, 0.0), v(0.0, 5.6, 0.0), 0.17, 0.03, 9u64); let n = 7u64
+        for i in 0..n { let y = 0.95 + i.to_f32() * 0.76; let r = 1.55 * (1.0 - i.to_f32() / 7.6); put(mut l, skirt(r, 0.95, i), at(0.0, y, 0.0)) }
+    }
+    m.add("root", "bark", move t); m.add("root", if kind == 0u32 || kind == 3u32 { "leaves" } else if kind == 1u32 { "needles" } else { "snowneedles" }, move l); m
+}
+priv fn blob(r: f32, seed: u64, fine: u32) -> bloodshot.Mesh3D { let b = bloodshot.Mesh3D.icosphere(r, fine); let k = seed.to_f32() * 1.7; for i in 0..b.positions.len() { let q = b.positions[i]; let d = 1.0 + 0.13 * sn(q.x * 5.1 / r + k) * sn(q.y * 4.7 / r + k * 1.3) + 0.09 * sn(q.z * 9.0 / r + q.x * 7.0 / r + k) + 0.05 * sn(q.y * 17.0 / r + q.z * 15.0 / r); b.positions[i] = v(q.x * d, q.y * d * 0.86, q.z * d) }; b.creased_normals(75.0) }
+priv fn skirt(r: f32, h: f32, seed: u64) -> bloodshot.Mesh3D { // a drooping cone with a ragged hem
+    let o = mesh(); let n = 22u64; for j in 0..2 { for i in 0..n { let a0 = (i.to_f32() + seed.to_f32() * 0.37) * 6.28318 / n.to_f32(); let am = a0 + 3.14159 / n.to_f32(); let a1 = a0 + 6.28318 / n.to_f32(); let ragged = 0.86 + 0.16 * sn(i.to_f32() * 2.3 + seed.to_f32()); let r0 = r * (if j == 0 { 1.0 } else { 0.72 }) * ragged; let y = if j == 0 { -0.18 } else { 0.10 }
+        let top = v(0.0, h, 0.0); let l = v(sn(a0) * r0 * 0.84, y + 0.09, cs(a0) * r0 * 0.84); let c = v(sn(am) * r0, y - 0.05, cs(am) * r0); let q = v(sn(a1) * r0 * 0.84, y + 0.09, cs(a1) * r0 * 0.84); tri(mut o, top, l, c); tri(mut o, top, c, q); tri(mut o, v(0.0, h * 0.25, 0.0), c, l); tri(mut o, v(0.0, h * 0.25, 0.0), q, c) } }
+    o
+}
+pub fn tri(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3) { let n = b.sub(a).cross(c.sub(a)).unit(); let i = m.positions.len().to_u32(); for q in [a, b, c] { m.positions.push(q); m.normals.push(n); m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; m.indices.push(i); m.indices.push(i + 1u32); m.indices.push(i + 2u32) }
+pub fn rock(seed: u64) -> Model { let m = Model { name: "rock${seed}" }; let b = bloodshot.Mesh3D.icosphere(1.0, 3u32); let k = seed.to_f32() * 3.1; for i in 0..b.positions.len() { let q = b.positions[i]; let d = 1.0 + 0.20 * sn(q.x * 2.3 + k) * cs(q.z * 2.9 + k) + 0.10 * sn(q.y * 6.1 + q.x * 4.0 + k * 2.0); let f = mn(1.0, 0.82 / mx(0.4, std.f32.abs(q.dot(v(sn(k), 0.4, cs(k)).unit())))); let g = mn(1.0, 0.86 / mx(0.4, std.f32.abs(q.dot(v(cs(k * 1.9), 0.7, sn(k * 2.3)).unit())))); b.positions[i] = v(q.x * d * f * g, q.y * d * f * g * 0.78, q.z * d * f * g) }; m.add("root", "rock", b.creased_normals(38.0)); m }

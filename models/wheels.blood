@@ -1,0 +1,155 @@
+/// Everything that drives. The bodies are sculpted in one piece and the glass, the gaps between the panels and the badges are laid on top.
+namespace bloodshot.wyut
+
+@derive(Copy)
+pub enum Auto { Sedan, Wagon, Pickup, Van, Bus }
+@derive(Copy)
+pub struct Coach { pub k: Auto, pub part: u32 = 0u32 } // 0 the body as seen from outside, 1 the painted shell, 2 what is bolted on in black, 3 a bus's white roof
+priv const HALF: f32 = 2.16
+priv fn arches(k: Auto) -> (f32, f32, f32) { match k { .Van => (-1.72, 1.74, 0.385), .Bus => (-3.3, 3.4, 0.50), .Pickup => (-1.42, 1.46, 0.375), _ => (-1.34, 1.38, 0.335) } }
+
+impl bloodshot.SdfField for Coach {
+    fn dist(f: Coach, q: bloodshot.V3) -> f32 {
+        let x = std.f32.abs(q.x); let (z0, z1, wr) = arches(f.k); let d = 0.0f32
+        match f.k {
+            .Bus => {
+                let r = v(mx(0.0, x - 0.98), mx(0.0, std.f32.abs(q.y - 1.77) - 1.10), mx(0.0, std.f32.abs(q.z) - 5.12)).length() - 0.27
+                let skirt = x - 1.245 - 0.010 * ramp(1.35, 1.25, q.y); d = cut(r, skirt, 0.03)
+                d = cut(d, q.z - 5.36 + 0.10 * mx(0.0, q.y - 1.3), 0.08)
+                d = un(d, rbox(q, v(0.0, 3.10, -2.6), v(0.72, 0.13, 1.15), 0.06), 0.04); d = un(d, rbox(q, v(0.0, 3.08, 2.2), v(0.45, 0.10, 0.40), 0.05), 0.04)
+                let sk = std.f32.abs(q.y - 0.55) - 0.11; if f.part == 2u32 { return cut(cut(d - 0.045, sk, 0.03), 5.05 - std.f32.abs(q.z), 0.02) }; if f.part == 1u32 { d = cut(d, q.y - 2.865, 0.0) }; if f.part == 3u32 { return cut(d - 0.004, 2.862 - q.y, 0.012) }
+            },
+            .Van => {
+                let s = poly([pt(-2.74, 0.34), pt(2.48, 0.34), pt(2.72, 0.48), pt(2.74, 0.86), pt(2.62, 1.06), pt(2.02, 1.24), pt(1.30, 2.30), pt(1.02, 2.44), pt(-2.60, 2.46), pt(-2.76, 2.30)], q.z, q.y) - 0.045
+                let w = 1.015 - 0.05 * ramp(1.2, 2.5, q.y) - 0.020 * ramp(0.75, 0.35, q.y) - 0.13 * ramp(1.75, 2.80, q.z)
+                d = cut(s, x - w, 0.14); d = d - 0.006 * (1.0 - ramp(0.02, 0.05, std.f32.abs(q.y - 1.10))) * ramp(2.3, 2.0, q.z)
+                if f.part == 2u32 { return cut(cut(s - 0.05, x - w - 0.05, 0.10), mx(std.f32.abs(q.y - 0.52) - 0.13, 2.46 - std.f32.abs(q.z)), 0.03) }
+                if q.z < 0.9 { d = d + 0.009 * ramp(0.02, 0.0, std.f32.abs(sn(q.z * 5.0)) * 0.12) * ramp(0.7, 0.9, q.y - 2.0 + 0.5) }
+            },
+            _ => {
+                let pick = match f.k { .Pickup => true, _ => false }; let wag = match f.k { .Wagon => true, _ => false }; let lift = if pick { 0.10f32 } else { 0.0 }
+                let low = if pick { poly([pt(-2.42, 0.42), pt(2.20, 0.42), pt(2.36, 0.56), pt(2.36, 0.86), pt(2.26, 1.02), pt(0.95, 1.12), pt(-0.55, 1.12), pt(-0.62, 1.10), pt(-2.42, 1.10)], q.z, q.y) - 0.04 }
+                    else { poly([pt(-HALF + 0.04, 0.30), pt(HALF - 0.10, 0.30), pt(HALF, 0.42), pt(HALF - 0.02, 0.62), pt(HALF - 0.16, 0.76), pt(1.02, 0.900), pt(-1.42, 0.925), pt(-HALF + 0.06, 0.90), pt(-HALF, 0.72)], q.z, q.y) - 0.045 }
+                let y = q.y - lift; let plan = 0.115 * std.f32.pow(mn(1.0, std.f32.abs(q.z) / 2.3), 3.5); let w = 0.885 - 0.085 * std.f32.pow(std.f32.abs(y - 0.60) / 0.42, 2.0) - plan + 0.007 * ramp(0.03, 0.0, std.f32.abs(y - 0.735))
+                d = cut(low, x - w, 0.10)
+                let cab = if pick { poly([pt(-0.62, 1.02), pt(1.02, 1.02), pt(0.36, 1.66), pt(0.16, 1.72), pt(-0.42, 1.72), pt(-0.54, 1.66)], q.z, q.y) - 0.045 }
+                    else if wag { poly([pt(-2.02, 0.84), pt(1.06, 0.84), pt(0.30, 1.36), pt(0.10, 1.405), pt(-1.62, 1.400), pt(-1.80, 1.35)], q.z, q.y) - 0.045 }
+                    else { poly([pt(-1.66, 0.84), pt(1.06, 0.84), pt(0.28, 1.34), pt(0.06, 1.385), pt(-0.86, 1.385), pt(-1.04, 1.34)], q.z, q.y) - 0.045 }
+                let cw = 0.775 - 0.30 * mx(0.0, y - 0.90); d = un(d, cut(cab, x - cw, 0.10), 0.035)
+                if wag { for s in [-0.56f32, 0.56f32] { d = mn(d, cap(q, v(s, 1.475, -1.50), v(s, 1.475, 0.0), 0.016, 0.016)); for z in [-1.4f32, -0.75f32, -0.1f32] { d = un(d, cap(q, v(s, 1.44, z), v(s, 1.475, z), 0.018, 0.016), 0.01) } } }
+                if pick { d = cut(d, -rbox(q, v(0.0, 1.10, -1.52), v(0.70, 0.42, 0.80), 0.03), 0.012) }
+                let up = if pick { 0.10f32 } else { 0.0 }; let edge = if pick { 1.98f32 } else { 1.86 }
+                if f.part == 2u32 { let bump = cut(cut(low - 0.050, x - w - 0.040, 0.10), mx(std.f32.abs(q.y - up - 0.400) - 0.078, edge - std.f32.abs(q.z)), 0.030); let strip = mx(mx(x - w - 0.014, w - 0.05 - x), mx(std.f32.abs(y - 0.585) - 0.026, std.f32.abs(q.z) - edge - 0.05)); return mn(bump, cut(strip, -(mn(v(q.z - z0, q.y - wr, 0.0).length(), v(q.z - z1, q.y - wr, 0.0).length()) - wr - 0.085), 0.006)) }
+            },
+        }
+        // wheel arches, with a lip round each
+        let a = mn(v(q.z - z0, q.y - wr, 0.0).length(), v(q.z - z1, q.y - wr, 0.0).length()); let side = match f.k { .Bus => 1.250f32, .Van => 1.00f32, _ => 0.865f32 }
+        d = cut(d - 0.012 * ramp(0.055, 0.015, std.f32.abs(a - wr - 0.075)) * ramp(side - 0.16, side - 0.06, x), 0.27 - q.y, 0.01)
+        cut(d, -mx(a - wr - 0.050, side - 0.33 - x), 0.008)
+    }
+}
+
+pub fn wheel(r: f32, w: f32) -> bloodshot.Mesh3D { // axle along X
+    let q: Vec<bloodshot.Profile3D> = []; for (a, b) in [(0.66f32, -0.42f32), (0.72, -0.49), (0.88, -0.50), (0.97, -0.42), (1.0, -0.22), (0.972, -0.19), (0.972, -0.14), (1.0, -0.11), (1.0, 0.11), (0.972, 0.14), (0.972, 0.19), (1.0, 0.22), (0.97, 0.42), (0.88, 0.50), (0.72, 0.49), (0.66, 0.42)] { q.push(p(r * a, w * b)) }
+    let o = mesh(); put(mut o, lathe(q.view_of(), 22u32), turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0))); o
+    let o = mesh(); put(mut o, lathe(q.view_of(), 20u32), turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0))); o
+}
+/// Pressed steel with a cap, or five spokes, on both faces.
+pub fn hub(r: f32, w: f32, spokes: bool) -> bloodshot.Mesh3D {
+    let o = mesh(); let rim = lathe([p(r * 0.60, -w * 0.30), p(r * 0.64, -w * 0.45), p(r * 0.695, -w * 0.45), p(r * 0.66, -w * 0.30), p(r * 0.66, w * 0.30), p(r * 0.695, w * 0.45), p(r * 0.64, w * 0.45), p(r * 0.60, w * 0.30)], 20u32); put(mut o, rim, turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0)))
+    for s in [-1.0f32, 1.0f32] {
+        if spokes { for i in 0..5 { let a = i.to_f32() * 1.2566; for e in [-0.16f32, 0.16f32] { strut(mut o, v(s * w * 0.40, sn(a) * r * 0.10, cs(a) * r * 0.10), v(s * w * 0.35, sn(a + e) * r * 0.63, cs(a + e) * r * 0.63), 0.022, r * 0.10) } } }
+        else { let d = lathe([p(0.0, 0.0), p(r * 0.62, 0.0), p(r * 0.60, w * 0.03), p(r * 0.42, w * 0.10), p(r * 0.36, w * 0.06), p(r * 0.20, w * 0.09), p(r * 0.18, w * 0.17), p(0.0, w * 0.20)], 20u32); put(mut o, d, turn(v(0.0, 0.0, 1.0), -90.0 * s, v(s * w * 0.27, 0.0, 0.0))) }
+        rod(mut o, v(s * w * 0.32, 0.0, 0.0), v(s * w * 0.44, 0.0, 0.0), r * 0.13); for i in 0..5 { let a = 0.63 + i.to_f32() * 1.2566; bolt(mut o, v(s * w * 0.40, sn(a) * r * 0.17, cs(a) * r * 0.17), v(s, 0.0, 0.0), r * 0.032) }
+    }
+    o
+}
+priv fn roll(mut m: Model, k: Auto, half: f32, spokes: bool) {
+    let (z0, z1, r) = arches(k); let t = mesh(); let h = mesh(); let b = mesh(); let w = if r > 0.45 { 0.29f32 } else { 0.215 }
+    for s in [-1.0f32, 1.0f32] { for z in [z0, z1] { put(mut t, wheel(r, w), at(s * (half - w * 0.56), r, z)); put(mut h, hub(r, w, spokes), at(s * (half - w * 0.56), r, z)); rod(mut b, v(s * (half - w * 1.1), r, z), v(s * (half - w * 0.62), r, z), r * 0.60) } }
+    m.add("root", "rubber", move t); m.add("root", if spokes { "chrome" } else { "steel" }, move h); m.add("root", "black", move b)
+}
+/// The same shape on both sides of the car.
+priv fn both(mut o: bloodshot.Mesh3D, m: bloodshot.Mesh3D, f: Coach, grid: f32, proud: f32) { put(mut o, onto(m, f, .Right, grid, proud), at(0.0, 0.0, 0.0)); let k = mesh(); for i in 0..(m.indices.len() / 3) { let a = m.indices[i * 3].to_u64(); let b = m.indices[i * 3 + 1].to_u64(); let c = m.indices[i * 3 + 2].to_u64(); let z = v(0.0, 0.0, 1.0); smooth3(mut k, v(-m.positions[a].x, m.positions[a].y, m.positions[a].z), v(-m.positions[c].x, m.positions[c].y, m.positions[c].z), v(-m.positions[b].x, m.positions[b].y, m.positions[b].z), z, z, z) }; put(mut o, onto(k, f, .Left, grid, proud), at(0.0, 0.0, 0.0)) }
+/// A pane with a rubber seal round it.
+priv fn pane(mut glass: bloodshot.Mesh3D, mut seal: bloodshot.Mesh3D, pts: [bloodshot.Point2], f: Coach, from: Option<From>, r: f32) {
+    let g = plate(soft(pts, r).view_of()); let s = plate(soft(grown(pts, 0.022).view_of(), r + 0.02).view_of())
+    match from { .Some { value } => { put(mut glass, onto(g, f, value, 0.26, 0.0062), at(0.0, 0.0, 0.0)); put(mut seal, onto(s, f, value, 0.26, 0.0030), at(0.0, 0.0, 0.0)) }, .None => { both(mut glass, g, f, 0.34, 0.0062); both(mut seal, s, f, 0.34, 0.0030) } }
+}
+priv fn mirrors(mut b: bloodshot.Mesh3D, mut g: bloodshot.Mesh3D, x: f32, y: f32, z: f32, k: f32) { for s in [-1.0f32, 1.0f32] { put(mut b, bloodshot.Mesh3D.slab_segs(v(0.20 * k, 0.13 * k, 0.10 * k), 0.035 * k, 2), at(s * (x + 0.12 * k), y, z)); strut(mut b, v(s * (x - 0.04), y - 0.05 * k, z), v(s * (x + 0.06 * k), y - 0.03 * k, z), 0.05 * k, 0.04 * k); put(mut g, bloodshot.Mesh3D.slab_segs(v(0.165 * k, 0.098 * k, 0.006), 0.002, 1), at(s * (x + 0.12 * k), y, z - 0.050 * k)) } }
+priv fn sign_plate(mut m: Model, f: Coach, words: str, y: f32, front: bool) { let b = plate(soft([pt(-0.17, y - 0.055), pt(0.17, y - 0.055), pt(0.17, y + 0.055), pt(-0.17, y + 0.055)], 0.012).view_of()); let t = mesh(); put(mut t, text(words, 0.062, 0.004, 0.0), at(0.0, y - 0.031, 0.0)); m.add("root", "white", onto(b, f, .Back, 0.3, 0.012)); m.add("root", "navy", onto(t, f, .Back, 0.3, 0.0140)); if front { m.add("root", "white", onto(b, f, .Front, 0.3, 0.012)); m.add("root", "navy", onto(t, f, .Front, 0.3, 0.0140)) } }
+
+pub fn saloon(k: Auto, name: str) -> Model {
+    let m = Model { name: name.clone() }; let f = Coach { k }; let pick = match k { .Pickup => true, _ => false }; let wag = match k { .Wagon => true, _ => false }; let u = if pick { 0.10f32 } else { 0.0 }
+    m.dyed("root", "paint", carve(Coach { k, part: 1u32 }, v(-1.0, 0.15, -2.62), v(1.0, 1.95, 2.52), 0.020, 6500u64), |q, n| if n.y < -0.6 && q.y < 0.7 { ink(0x16130F, 0.9) } else { ink(0x5A4632, 0.34 * ramp(0.60 + u, 0.32 + u, q.y)) })
+    m.add("root", "bumper", carve(Coach { k, part: 2u32 }, v(-1.04, 0.15, -2.62), v(1.04, 1.0, 2.58), 0.015, 2200u64))
+    let g = mesh(); let s = mesh(); let gap = mesh(); let w = 0.0085
+    let fz = if pick { 2.40f32 } else { 2.16 }
+    if pick {
+        pane(mut g, mut s, [pt(-0.84, 1.18), pt(0.42, 1.18), pt(0.36, 1.60), pt(-0.40, 1.60)], f, .None, 0.05); pane(mut g, mut s, [pt(-0.62, 1.215), pt(0.62, 1.215), pt(0.52, 1.64), pt(-0.52, 1.64)], f, .Some(.Front), 0.06); pane(mut g, mut s, [pt(-0.60, 1.24), pt(0.60, 1.24), pt(0.54, 1.58), pt(-0.54, 1.58)], f, .Some(.Back), 0.05)
+        both(mut gap, line_along([pt(-0.94, 1.12), pt(-0.96, 0.62), pt(-0.90, 0.46), pt(0.44, 0.46), pt(0.46, 1.12), pt(0.44, 1.64), pt(-0.36, 1.66), pt(-0.94, 1.12)], w), f, 0.12, 0.0016)
+        put(mut gap, onto(line_along([pt(-0.72, 0.52), pt(-0.72, 1.06), pt(0.72, 1.06), pt(0.72, 0.52)], w), f, .Back, 0.12, 0.0016), at(0.0, 0.0, 0.0)); let hd = mesh(); put(mut hd, text("HONEY DO", 0.150, 0.004, 0.0), at(0.0, 0.80, 0.0)); m.add("root", "white", onto(hd, f, .Back, 0.2, 0.005))
+    } else {
+        // front door window, back door window, and for the wagon the big one behind
+        pane(mut g, mut s, [pt(-0.80, 0.985), pt(-0.02, 0.985), pt(-0.02, 1.325), pt(-0.26, 1.325)], f, .None, 0.04)
+        if wag { pane(mut g, mut s, [pt(0.06, 0.985), pt(0.84, 0.985), pt(0.84, 1.325), pt(0.06, 1.325)], f, .None, 0.04); pane(mut g, mut s, [pt(0.92, 0.985), pt(1.76, 0.985), pt(1.62, 1.310), pt(0.92, 1.325)], f, .None, 0.05) } else { pane(mut g, mut s, [pt(0.06, 0.985), pt(0.80, 0.985), pt(0.80, 1.310), pt(0.06, 1.325)], f, .None, 0.04); pane(mut g, mut s, [pt(0.87, 0.985), pt(1.32, 0.985), pt(1.02, 1.290), pt(0.87, 1.300)], f, .None, 0.04) }
+        pane(mut g, mut s, [pt(-0.67, 0.990), pt(0.67, 0.990), pt(0.55, 1.330), pt(-0.55, 1.330)], f, .Some(.Front), 0.06); pane(mut g, mut s, [pt(-0.64, 1.015), pt(0.64, 1.015), pt(0.53, 1.315), pt(-0.53, 1.315)], f, .Some(.Back), 0.06)
+        both(mut gap, line_along([pt(-0.90, 0.92), pt(-0.92, 0.50), pt(-0.86, 0.35), pt(0.02, 0.35), pt(0.02, 1.36)], w), f, 0.12, 0.0016); both(mut gap, line_along([pt(0.02, 0.35), pt(0.72, 0.35), pt(0.92, 0.62), pt(0.84, 0.92), pt(0.82, 1.35), pt(-0.26, 1.36), pt(-0.90, 0.92)], w), f, 0.12, 0.0016)
+        put(mut gap, onto(line_along([pt(-0.60, -2.02), pt(-0.70, -0.96), pt(0.70, -0.96), pt(0.60, -2.02), pt(-0.60, -2.02)], w), f, .Above, 0.12, 0.0016), at(0.0, 0.0, 0.0)); if !wag { put(mut gap, onto(line_along([pt(-0.62, 2.10), pt(-0.62, 1.62), pt(0.62, 1.62), pt(0.62, 2.10)], w), f, .Above, 0.12, 0.0016), at(0.0, 0.0, 0.0)) }; put(mut gap, onto(line_along([pt(-0.62, 0.90), pt(-0.62, 0.55), pt(0.62, 0.55), pt(0.62, 0.90)], w), f, .Back, 0.12, 0.0016), at(0.0, 0.0, 0.0)); both(mut gap, line_round(soft([pt(1.50, 0.70), pt(1.64, 0.70), pt(1.64, 0.82), pt(1.50, 0.82)], 0.02).view_of(), 0.006), f, 0.12, 0.0016)
+    }
+    m.add("root", "glass", move g); m.add("root", "rubber", move s); m.add("root", "black", move gap)
+    // the face: grille, lamps, indicators
+    let bk = mesh(); let ch = mesh(); let hl = mesh(); let am = mesh(); let tl = mesh(); let y = 0.655 + (if pick { 0.20 } else { 0.0 }); let hh = if pick { 0.095f32 } else { 0.060 }
+    put(mut bk, onto(plate(soft([pt(-0.42, y - hh), pt(0.42, y - hh), pt(0.42, y + hh), pt(-0.42, y + hh)], 0.02).view_of()), f, .Front, 0.10, 0.006), at(0.0, 0.0, 0.0)); for i in 0..(if pick { 5u64 } else { 3u64 }) { put(mut ch, onto(plate([pt(-0.40, y - hh * 0.72 + i.to_f32() * 0.036), pt(0.40, y - hh * 0.72 + i.to_f32() * 0.036), pt(0.40, y - hh * 0.72 + 0.010 + i.to_f32() * 0.036), pt(-0.40, y - hh * 0.72 + 0.010 + i.to_f32() * 0.036)]), f, .Front, 0.10, 0.0140), at(0.0, 0.0, 0.0)) }
+    put(mut ch, onto(line_round(soft([pt(-0.43, y - hh - 0.008), pt(0.43, y - hh - 0.008), pt(0.43, y + hh + 0.008), pt(-0.43, y + hh + 0.008)], 0.025).view_of(), 0.016), f, .Front, 0.10, 0.0120), at(0.0, 0.0, 0.0)); put(mut ch, onto(lathe([p(0.0, 0.0), p(0.042, 0.0)], 20u32), f, .Front, 0.1, 0.02), at(0.0, 0.0, 0.0))
+    for s in [-1.0f32, 1.0f32] {
+        let a = 0.465 * s; let b = 0.735 * s; put(mut bk, onto(plate(soft([pt(mn(a, b), y - hh), pt(mx(a, b), y - hh), pt(mx(a, b), y + hh), pt(mn(a, b), y + hh)], 0.025).view_of()), f, .Front, 0.08, 0.006), at(0.0, 0.0, 0.0)); put(mut hl, onto(plate(soft([pt(mn(a, b) + 0.014, y - hh + 0.014), pt(mx(a, b) - 0.014, y - hh + 0.014), pt(mx(a, b) - 0.014, y + hh - 0.014), pt(mn(a, b) + 0.014, y + hh - 0.014)], 0.022).view_of()), f, .Front, 0.08, 0.0160), at(0.0, 0.0, 0.0)); for i in 1..5 { let h = a + (b - a) * i.to_f32() / 5.0; put(mut ch, onto(plate([pt(h - 0.0022, y - hh + 0.02), pt(h + 0.0022, y - hh + 0.02), pt(h + 0.0022, y + hh - 0.02), pt(h - 0.0022, y + hh - 0.02)]), f, .Front, 0.2, 0.0185), at(0.0, 0.0, 0.0)) }; put(mut ch, onto(line_round(soft([pt(mn(a, b), y - hh), pt(mx(a, b), y - hh), pt(mx(a, b), y + hh), pt(mn(a, b), y + hh)], 0.025).view_of(), 0.012), f, .Front, 0.10, 0.0190), at(0.0, 0.0, 0.0))
+        put(mut am, onto(plate(soft([pt(0.50 * s - 0.09, 0.415 + u), pt(0.50 * s + 0.09, 0.415 + u), pt(0.50 * s + 0.09, 0.455 + u), pt(0.50 * s - 0.09, 0.455 + u)], 0.01).view_of()), Coach { k, part: 2u32 }, .Front, 0.2, 0.004), at(0.0, 0.0, 0.0))
+        if pick { let c = 0.700 * s; put(mut tl, onto(plate(soft([pt(c - 0.036, 0.70), pt(c + 0.036, 0.70), pt(c + 0.036, 1.02), pt(c - 0.036, 1.02)], 0.015).view_of()), f, .Back, 0.08, 0.012), at(0.0, 0.0, 0.0)) } else if wag { let c = 0.700 * s; put(mut tl, onto(plate(soft([pt(c - 0.060, 0.62), pt(c + 0.060, 0.62), pt(c + 0.040, 0.98), pt(c - 0.030, 0.98)], 0.015).view_of()), f, .Back, 0.08, 0.012), at(0.0, 0.0, 0.0)) } else { let c = 0.555 * s; put(mut tl, onto(plate(soft([pt(c - 0.165, 0.665), pt(c + 0.165, 0.665), pt(c + 0.165, 0.80), pt(c - 0.165, 0.80)], 0.02).view_of()), f, .Back, 0.08, 0.012), at(0.0, 0.0, 0.0)) }
+    }
+    for z in (if pick { [0.32f32, 0.32f32] } else { [-0.14f32, 0.68f32] }) { both(mut bk, plate(soft([pt(z - 0.085, 0.800 + u), pt(z + 0.085, 0.800 + u), pt(z + 0.085, 0.845 + u), pt(z - 0.085, 0.845 + u)], 0.012).view_of()), f, 0.1, 0.0030); both(mut ch, plate(soft([pt(z - 0.075, 0.815 + u), pt(z + 0.075, 0.815 + u), pt(z + 0.075, 0.838 + u), pt(z - 0.075, 0.838 + u)], 0.010).view_of()), f, 0.1, 0.0180) }
+    let wz = if pick { 1.03f32 } else { 1.02 }; for s in [-0.42f32, 0.16f32] { pipe(mut bk, [v(s, 0.935 + u * 1.9, wz + 0.02), v(s + 0.22, 0.985 + u * 1.9, wz - 0.045), v(s + 0.46, 1.005 + u * 1.9, wz - 0.080)], 0.007, 0.005, 5u64, 3u64) }
+    let mr = mesh(); mirrors(mut mr, mut ch, if pick { 0.80 } else { 0.76 }, 0.985 + u * 1.5, if pick { 0.72 } else { 0.70 }, 1.0); m.add("root", "paint", move mr)
+    for s in [-1.0f32, 1.0f32] { if s < 0.0 || pick { rod(mut ch, v(0.52 * s, 0.27 + u * 0.7, -fz + 0.12), v(0.52 * s, 0.27 + u * 0.7, -fz - 0.05), 0.026) } }; pipe(mut bk, [v(-0.62, if pick { 1.10 } else { 0.92 }, if pick { 1.35 } else { 1.12 }), v(-0.64, 1.35, if pick { 1.28 } else { 1.02 }), v(-0.66, 1.75, if pick { 1.20 } else { 0.90 })], 0.005, 0.002, 5u64, 3u64)
+    m.add("root", "black", move bk); m.add("root", "chrome", move ch); m.add("root", "headlight", move hl); m.add("root", "amber", move am); m.add("root", "taillight", move tl)
+    sign_plate(mut m, f, if pick { "HNY DO" } else if wag { "DAD 1" } else { "LATE 4" }, if pick { 0.655 } else { 0.62 }, false)
+    if wag { let bf = Coach { k, part: 2u32 }; let st = mesh(); put(mut st, plate(soft([pt(-0.66, 0.352), pt(-0.14, 0.352), pt(-0.14, 0.445), pt(-0.66, 0.445)], 0.008).view_of()), at(0.0, 0.0, 0.0)); m.add("root", "yellow", onto(st, bf, .Back, 0.3, 0.003)); let tx = mesh(); put(mut tx, text("I BRAKE FOR LADDERS", 0.030, 0.004, 0.0), at(-0.40, 0.3835, 0.0)); m.add("root", "black", onto(tx, bf, .Back, 0.3, 0.0045)) }
+    if pick { let bed = mesh(); for i in 0..9 { bar(mut bed, v(-0.66 + i.to_f32() * 0.15, 0.68, -2.28), v(-0.58 + i.to_f32() * 0.15, 0.695, -0.76), 0.0) }; m.add("root", "black", move bed) }
+    roll(mut m, k, if pick { 0.86 } else { 0.86 }, !pick); m
+}
+pub fn van() -> Model {
+    let m = Model { name: "van" }; let f = Coach { k: .Van }
+    m.dyed("root", "paint", carve(f, v(-1.12, 0.20, -2.90), v(1.12, 2.62, 2.90), 0.024, 6500u64), |q, n| if n.y < -0.6 && q.y < 0.7 { ink(0x16130F, 0.9) } else { ink(0x5A4632, 0.34 * ramp(0.85, 0.42, q.y)) })
+    m.add("root", "bumper", carve(Coach { k: .Van, part: 2u32 }, v(-1.16, 0.20, -2.96), v(1.16, 0.80, 2.96), 0.020, 1200u64))
+    let g = mesh(); let s = mesh(); let gap = mesh(); let w = 0.010
+    pane(mut g, mut s, [pt(-1.98, 1.30), pt(-0.92, 1.30), pt(-0.92, 2.10), pt(-1.38, 2.10)], f, .None, 0.06); pane(mut g, mut s, [pt(-0.86, 1.34), pt(0.86, 1.34), pt(0.76, 2.18), pt(-0.76, 2.18)], f, .Some(.Front), 0.08); pane(mut g, mut s, [pt(-0.80, 1.36), pt(-0.10, 1.36), pt(-0.10, 1.98), pt(-0.76, 1.98)], f, .Some(.Back), 0.06); pane(mut g, mut s, [pt(0.10, 1.36), pt(0.80, 1.36), pt(0.76, 1.98), pt(0.10, 1.98)], f, .Some(.Back), 0.06)
+    both(mut gap, line_along([pt(-2.06, 1.22), pt(-2.06, 0.80), pt(-1.98, 0.46), pt(-1.34, 0.46), pt(-0.86, 0.46), pt(-0.86, 2.20), pt(-1.42, 2.20), pt(-2.06, 1.22)], w), f, 0.2, 0.002); put(mut gap, onto(line_along([pt(0.0, 0.60), pt(0.0, 2.32)], w), f, .Back, 0.2, 0.002), at(0.0, 0.0, 0.0)); put(mut gap, onto(line_round([pt(-0.90, 0.60), pt(0.90, 0.60), pt(0.84, 2.32), pt(-0.84, 2.32)], w), f, .Back, 0.2, 0.002), at(0.0, 0.0, 0.0)); put(mut gap, onto(line_along([pt(-0.70, -2.55), pt(-0.80, -1.98), pt(0.80, -1.98), pt(0.70, -2.55)], w), f, .Above, 0.2, 0.002), at(0.0, 0.0, 0.0))
+    put(mut gap, onto(line_round([pt(-0.76, 0.48), pt(0.76, 0.48), pt(0.76, 2.26), pt(-0.76, 2.26)], w), f, .Right, 0.2, 0.002), at(0.0, 0.0, 0.0)); m.add("root", "glass", move g); m.add("root", "rubber", move s); m.add("root", "black", move gap)
+    // whose van it is
+    let t = mesh(); put(mut t, text("HANK'S", 0.36, 0.004, 0.0), at(0.98, 1.56, 0.0)); let t2 = mesh(); put(mut t2, text("LADDER RETURNS", 0.150, 0.004, 0.0), at(0.98, 1.30, 0.0)); m.add("root", "navy", onto(t, f, .Right, 0.2, 0.004)); m.add("root", "navy", onto(t2, f, .Right, 0.2, 0.004)); let u = mesh(); put(mut u, text("HANK'S", 0.36, 0.004, 0.0), at(-0.98, 1.56, 0.0)); let u2 = mesh(); put(mut u2, text("LADDER RETURNS", 0.150, 0.004, 0.0), at(-0.98, 1.30, 0.0)); m.add("root", "navy", onto(u, f, .Left, 0.2, 0.004)); m.add("root", "navy", onto(u2, f, .Left, 0.2, 0.004))
+    let bk = mesh(); let hl = mesh(); let tl = mesh(); let am = mesh(); let ch = mesh(); put(mut bk, onto(plate(soft([pt(-0.50, 0.72), pt(0.50, 0.72), pt(0.44, 0.93), pt(-0.44, 0.93)], 0.03).view_of()), f, .Front, 0.12, 0.007), at(0.0, 0.0, 0.0)); for i in 0..5 { let y = 0.745 + i.to_f32() * 0.037; put(mut ch, onto(plate([pt(-0.43, y), pt(0.43, y), pt(0.43, y + 0.012), pt(-0.43, y + 0.012)]), f, .Front, 0.12, 0.016), at(0.0, 0.0, 0.0)) }
+    for s in [-1.0f32, 1.0f32] { let c = 0.685 * s; put(mut bk, onto(plate(soft([pt(c - 0.155, 0.70), pt(c + 0.155, 0.70), pt(c + 0.135, 0.95), pt(c - 0.155, 0.95)], 0.04).view_of()), f, .Front, 0.10, 0.007), at(0.0, 0.0, 0.0)); put(mut hl, onto(plate(soft([pt(c - 0.135, 0.76), pt(c + 0.135, 0.76), pt(c + 0.118, 0.93), pt(c - 0.135, 0.93)], 0.035).view_of()), f, .Front, 0.10, 0.018), at(0.0, 0.0, 0.0)); put(mut am, onto(plate(soft([pt(c - 0.13, 0.712), pt(c + 0.13, 0.712), pt(c + 0.13, 0.745), pt(c - 0.13, 0.745)], 0.01).view_of()), f, .Front, 0.10, 0.018), at(0.0, 0.0, 0.0)); put(mut tl, onto(plate(soft([pt(0.935 * s - 0.030, 0.92), pt(0.935 * s + 0.030, 0.92), pt(0.925 * s + 0.030, 1.36), pt(0.925 * s - 0.030, 1.36)], 0.012).view_of()), f, .Back, 0.10, 0.014), at(0.0, 0.0, 0.0)) }
+    both(mut bk, plate(soft([pt(-1.12, 1.10), pt(-0.94, 1.10), pt(-0.94, 1.15), pt(-1.12, 1.15)], 0.015).view_of()), f, 0.2, 0.014); mirrors(mut bk, mut ch, 0.98, 1.42, 1.78, 1.35); for s in [-0.52f32, 0.10f32] { pipe(mut bk, [v(s, 1.29, 2.08), v(s + 0.28, 1.36, 2.01), v(s + 0.60, 1.40, 1.96)], 0.009, 0.006, 5u64, 3u64) }
+    // a roof rack, because of course he has a rack
+    let rk = mesh(); for z in [-2.3f32, -1.3f32, -0.3f32, 0.7f32] { rod(mut rk, v(-0.86, 2.62, z), v(0.86, 2.62, z), 0.020); for s in [-0.84f32, 0.84f32] { rod(mut rk, v(s, 2.42, z), v(s, 2.62, z), 0.018) } }; for s in [-0.86f32, 0.86f32] { rod(mut rk, v(s, 2.62, -2.4), v(s, 2.62, 0.8), 0.022) }; m.add("root", "steel", move rk)
+    m.add("root", "black", move bk); m.add("root", "headlight", move hl); m.add("root", "taillight", move tl); m.add("root", "amber", move am); m.add("root", "chrome", move ch); sign_plate(mut m, Coach { k: .Van, part: 2u32 }, "HANK 1", 0.525, true); roll(mut m, .Van, 0.995, false); m
+}
+pub fn bus() -> Model {
+    let m = Model { name: "bus" }; let f = Coach { k: .Bus }
+    m.dyed("root", "paint", carve(Coach { k: .Bus, part: 1u32 }, v(-1.36, 0.28, -5.55), v(1.36, 3.32, 5.55), 0.032, 5500u64), |q, n| if n.y < -0.6 && q.y < 0.7 { ink(0x16130F, 0.9) } else { ink(0x5A4632, 0.30 * ramp(1.0, 0.45, q.y)) })
+    m.add("root", "white", carve(Coach { k: .Bus, part: 3u32 }, v(-1.36, 2.70, -5.55), v(1.36, 3.40, 5.55), 0.032, 2200u64)); m.add("root", "bumper", carve(Coach { k: .Bus, part: 2u32 }, v(-1.42, 0.28, -5.6), v(1.42, 0.80, 5.6), 0.030, 900u64))
+    let g = mesh(); let s = mesh(); let gap = mesh(); let bk = mesh(); let w = 0.011
+    for i in 0..6 { let z = -3.10 + i.to_f32() * 1.36; pane(mut g, mut s, [pt(z - 0.60, 1.52), pt(z + 0.60, 1.52), pt(z + 0.60, 2.52), pt(z - 0.60, 2.52)], f, .None, 0.07); both(mut bk, plate([pt(z - 0.59, 2.17), pt(z + 0.59, 2.17), pt(z + 0.59, 2.20), pt(z - 0.59, 2.20)]), f, 0.3, 0.010) }
+    pane(mut g, mut s, [pt(-1.06, 1.22), pt(1.06, 1.22), pt(1.00, 2.44), pt(-1.00, 2.44)], f, .Some(.Front), 0.12); pane(mut g, mut s, [pt(-0.90, 1.62), pt(0.90, 1.62), pt(0.86, 2.46), pt(-0.86, 2.46)], f, .Some(.Back), 0.10)
+    // doors are on the right, which is where kerbs are
+    pane(mut g, mut s, [pt(-4.88, 0.62), pt(-4.42, 0.62), pt(-4.42, 2.44), pt(-4.88, 2.44)], f, .Some(.Right), 0.05); pane(mut g, mut s, [pt(-4.36, 0.62), pt(-3.92, 0.62), pt(-3.92, 2.44), pt(-4.36, 2.44)], f, .Some(.Right), 0.05); pane(mut g, mut s, [pt(3.94, 1.40), pt(4.94, 1.40), pt(4.94, 2.44), pt(3.94, 2.44)], f, .Some(.Left), 0.07)
+    both(mut gap, line_along([pt(-4.0, 1.36), pt(5.0, 1.36)], w), f, 0.4, 0.002); for i in 0..5 { let z = -2.1 + i.to_f32() * 1.20; both(mut gap, line_along([pt(z, 0.56), pt(z, 1.36)], w), f, 0.4, 0.002) }; both(mut gap, line_round([pt(3.9, 0.60), pt(4.95, 0.60), pt(4.95, 1.22), pt(3.9, 1.22)], w), f, 0.4, 0.002); for i in 0..6 { put(mut gap, onto(line_along([pt(-0.7, 0.86 + i.to_f32() * 0.06), pt(0.7, 0.86 + i.to_f32() * 0.06)], 0.026), f, .Back, 0.4, 0.002), at(0.0, 0.0, 0.0)) }
+    m.add("root", "glass", move g); m.add("root", "rubber", move s); m.add("root", "black", move gap)
+    let st = mesh(); both(mut st, plate([pt(-3.86, 1.395), pt(5.0, 1.395), pt(5.0, 1.455), pt(-3.86, 1.455)]), f, 0.4, 0.004); m.add("root", "navy", move st); let ad = mesh(); put(mut ad, plate(soft([pt(-1.9, 0.62), pt(1.9, 0.62), pt(1.9, 1.24), pt(-1.9, 1.24)], 0.03).view_of()), at(0.0, 0.0, 0.0)); m.add("root", "cream", onto(ad, f, .Left, 0.4, 0.006)); let w1 = mesh(); put(mut w1, text("WHILE YOU'RE UP THERE?", 0.19, 0.004, 0.0), at(0.0, 0.94, 0.0)); m.add("root", "red", onto(w1, f, .Left, 0.3, 0.009)); let w2 = mesh(); put(mut w2, text("BUY TWO BULBS. TRUST US.", 0.115, 0.004, 0.0), at(0.0, 0.725, 0.0)); m.add("root", "navy", onto(w2, f, .Left, 0.3, 0.009))
+    put(mut bk, onto(plate(soft([pt(-0.86, 2.56), pt(0.86, 2.56), pt(0.86, 2.86), pt(-0.86, 2.86)], 0.04).view_of()), f, .Front, 0.2, 0.012), at(0.0, 0.0, 0.0))
+    let sg = mesh(); put(mut sg, text("7  UP THERE", 0.175, 0.004, 0.0), at(0.0, 2.625, 0.0)); m.add("root", "ledsign", onto(sg, f, .Front, 0.2, 0.018))
+    let hl = mesh(); let tl = mesh(); let am = mesh(); let ch = mesh(); for s in [-1.0f32, 1.0f32] { for k in 0..2 { let c = s * (0.70 + 0.23 * k.to_f32()); let r = mesh(); put(mut r, disc(0.105), at(c, 0.86, 0.0)); put(mut bk, onto(r, f, .Front, 0.1, 0.008), at(0.0, 0.0, 0.0)); let r2 = mesh(); put(mut r2, disc(0.086), at(c, 0.86, 0.0)); put(mut hl, onto(r2, f, .Front, 0.1, 0.022), at(0.0, 0.0, 0.0)) }; let a = mesh(); put(mut a, disc(0.05), at(s * 1.06, 1.06, 0.0)); put(mut am, onto(a, f, .Front, 0.1, 0.016), at(0.0, 0.0, 0.0)); for k in 0..3 { let t = mesh(); put(mut t, disc(0.075), at(s * 1.06, 0.92 + k.to_f32() * 0.19, 0.0)); if k == 1 { put(mut am, onto(t, f, .Back, 0.1, 0.016), at(0.0, 0.0, 0.0)) } else { put(mut tl, onto(t, f, .Back, 0.1, 0.016), at(0.0, 0.0, 0.0)) } } }
+    for s in [-1.0f32, 1.0f32] { pipe(mut bk, [v(1.18 * s, 2.55, 5.28), v(1.40 * s, 2.52, 5.52), v(1.40 * s, 2.20, 5.55)], 0.018, 0.018, 7u64, 4u64); put(mut bk, bloodshot.Mesh3D.slab_segs(v(0.20, 0.38, 0.09), 0.035, 3), at(1.40 * s, 2.04, 5.55)); pipe(mut bk, [v(0.06 * s, 1.20, 5.40), v(0.40 * s, 1.40, 5.40), v(0.80 * s, 1.70, 5.36)], 0.012, 0.008, 5u64, 3u64) }
+    m.add("root", "black", move bk); m.add("root", "headlight", move hl); m.add("root", "taillight", move tl); m.add("root", "amber", move am); m.add("root", "chrome", move ch); roll(mut m, .Bus, 1.235, false); m
+}
+pub fn disc(r: f32) -> bloodshot.Mesh3D { let q: Vec<bloodshot.Point2> = []; for i in 0..20 { let a = i.to_f32() * 0.314159; q.push(pt(cs(a) * r, sn(a) * r)) }; plate(q.view_of()) }
