@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a40a6bb77c8f4217bb6c5f8aa6b5df2, type: 3}
+  m_Name: Refs
+  m_EditorClassIdentifier: Assembly-CSharp::WYUT.Refs
+  World: {fileID: 4800000, guid: bc08641e0ec3841728c92388e4f5533a, type: 3}
+  Sky: {fileID: 4800000, guid: 589a23c0d8af74fffbee59fd5e0e4955, type: 3}
+  Sea: {fileID: 4800000, guid: 699fa5b3a6527456ca73038d6f8af5ce, type: 3}
+  Clouds: {fileID: 4800000, guid: 67934846dcc7a4bc5af804edef8e74e3, type: 3}
+  Fx: {fileID: 4800000, guid: 476f9fe0d049740f4b0287068190b93c, type: 3}
+  Surface: {fileID: 18700000, guid: 8a439cc8f6f624277bbec855598e6a63, type: 3}
+  Bump: {fileID: 18700000, guid: 1b3259ff41fc74514b61412a8607e372, type: 3}
+  Noise: {fileID: 2800000, guid: 3e967bc8ee8114e09a6eb12e74d6b3aa, type: 3}
+  Display: {fileID: 0}
+  Text: {fileID: 0}
+  TextBold: {fileID: 0}
+  Hand: {fileID: 0}

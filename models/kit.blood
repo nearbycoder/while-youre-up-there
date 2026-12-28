@@ -1,0 +1,75 @@
+/// The workshop. Every prop in While You're Up There is built here in code with Bloodshot's mesh and SDF tools
+/// and written to a small binary file per model (.bytes) that Unity imports. One unit is one metre, +Y is up, +Z is the front.
+namespace bloodshot.wyut
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x, y, z)) }
+/// Turned about an axis (degrees) and then moved.
+pub fn turn(axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transform3D {
+    let t = bloodshot.transform_axis_angle(axis, deg * 0.017453292)
+    bloodshot.Transform3D { x: t.x, y: t.y, z: t.z, origin: p }
+}
+
+/// One material on one moving node of a model.
+pub struct Part { pub node: str, pub mat: str, pub mesh: bloodshot.Mesh3D }
+pub struct Model { pub name: str, pub parts: Vec<Part> = [] }
+
+pub fn Model.add(mut m: Model, node: str, mat: str, move mesh: bloodshot.Mesh3D) { m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move mesh }) }
+
+priv fn put_str(mut o: Vec<u8>, s: str) { let b = std.bytes.of_str(s); o.push_u32_le(b.len().to_u32()); o.push_bytes(b.view_of()) }
+pub fn Model.bytes(m: Model) -> Vec<u8> {
+    let o: Vec<u8> = []
+    put_str(mut o, "BSM1")
+    o.push_u32_le(m.parts.len().to_u32())
+    for p in m.parts {
+        put_str(mut o, p.node); put_str(mut o, p.mat)
+        o.push_u32_le(p.mesh.positions.len().to_u32())
+        for i in 0..p.mesh.positions.len() {
+            let a = p.mesh.positions[i]; let n = p.mesh.normals[i]
+            for f in [a.x, a.y, a.z, n.x, n.y, n.z] { o.push_u32_le(f.to_bits()) }
+        }
+        o.push_u32_le(p.mesh.indices.len().to_u32())
+        for i in p.mesh.indices { o.push_u32_le(i) }
+    }
+    o
+}
+
+// ------------------------------------------------------------------ shorthand
+pub fn mesh() -> bloodshot.Mesh3D { bloodshot.Mesh3D {} }
+pub fn bar(mut m: bloodshot.Mesh3D, lo: bloodshot.V3, hi: bloodshot.V3, r: f32) { m.push_beveled_aabb(lo, hi, r, 2) }
+pub fn box_c(mut m: bloodshot.Mesh3D, c: bloodshot.V3, s: bloodshot.V3, r: f32) { let h = s.mul(0.5); m.push_beveled_aabb(c.sub(h), c.add(h), r, 2) }
+pub fn rod(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r: f32) { m.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: 12, cap: true }) }
+pub fn cone(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, n: u64) { m.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: n, cap: true }) }
+pub fn put(mut m: bloodshot.Mesh3D, o: bloodshot.Mesh3D, x: bloodshot.Transform3D) { m.push_mesh(o, x) }
+pub fn lathe(p: [bloodshot.Profile3D], n: u32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.lathe_profile(p, bloodshot.LatheOptions { segments: n, crease_deg: 38.0 }) }
+pub fn p(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
+pub fn slab(pts: [bloodshot.Point2], depth: f32, bevel: f32) -> bloodshot.Mesh3D { bloodshot.Mesh3D.extrude_polygon(pts, [], bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 2u32, centered: true }) }
+
+// ------------------------------------------------------------------ sculpting
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub fn ell(q: bloodshot.V3, c: bloodshot.V3, r: bloodshot.V3) -> f32 {
+    let d = q.sub(c)
+    let a = v(d.x / r.x, d.y / r.y, d.z / r.z).length()
+    let b = v(d.x / (r.x * r.x), d.y / (r.y * r.y), d.z / (r.z * r.z)).length()
+    if b < 0.00001 { -mn(r.x, mn(r.y, r.z)) } else { a * (a - 1.0) / b }
+}
+pub fn cap(q: bloodshot.V3, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32) -> f32 {
+    let pa = q.sub(a); let ba = b.sub(a)
+    let h = mx(0.0, mn(1.0, pa.dot(ba) / ba.dot(ba)))
+    pa.sub(ba.mul(h)).length() - (r0 + (r1 - r0) * h)
+}
+pub fn rbox(q: bloodshot.V3, c: bloodshot.V3, h: bloodshot.V3, r: f32) -> f32 { bloodshot.sdf_round_box(q.sub(c), h, r) }
+pub fn un(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smin_quad(a, b, k) }
+pub fn cut(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smax_quad(a, b, k) }
+
+pub fn write_model(dir: str, m: Model) needs { std.sys.Fs, std.sys.Stdio } {
+    let b = m.bytes(); let n = 0u64
+    for q in m.parts { n += q.mesh.indices.len() / 3 }
+    let path = "${dir}/${m.name}.bytes"
+    try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
+    std.sys.Stdio.eprintln("${m.name}: ${m.parts.len()} parts, $n triangles")
+}
+pub fn strut(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, w: f32, h: f32) { m.push_strut(a, b, w * 0.5, h * 0.5) }

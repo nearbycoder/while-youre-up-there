@@ -1,0 +1,107 @@
+// One shader for everything solid. Colour, pattern, gloss and metal come from the mesh, so a whole neighbourhood is one draw call.
+Shader "WYUT/World"
+{
+    Properties { _Flash("Flash", Color) = (0,0,0,0) _Snow("Snow falls on it", Float) = 0 _Sway("Sway", Float) = 0 _Boost("Glow", Float) = 1 [HideInInspector] _Cull("Cull", Float) = 2 }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        Pass
+        {
+            Name "ForwardLit" Tags { "LightMode"="UniversalForward" } Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _LITE
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #include "World.hlsl"
+            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 os : TEXCOORD1; half3 n : TEXCOORD2; half3 on : TEXCOORD3; half4 col : TEXCOORD4; nointerpolation half4 mat : TEXCOORD5; };
+            V vert(Attributes v) { V o; o.ws = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); o.cs = TransformWorldToHClip(o.ws); o.os = v.pos; o.on = v.nor; o.n = TransformObjectToWorldNormal(v.nor); o.col = half4(v.col.rgb*(v.col.rgb*(v.col.rgb*.305306011+.682171111)+.012522878), v.col.a); o.mat = v.mat; return o; }
+            //                                grass asph conc brick siding shing iron rust wood rock snow castle dirt bark fabric plaster
+            static const half TILE[16] = { 2.6, 3.0, 3.2, 1.9, 2.0, 2.2, 1.6, 2.2, 1.5, 6.5, 5.0, 3.4, 3.0, 1.2, .35, 2.4 };
+            static const half BUMP[16] = { .8, .8, .7, 1.1, 1.0, 1.1, .35, .8, .8, 1.3, .6, 1.2, .9, 1.2, .5, .6 };
+            // Three looks at the same picture, one along each axis; on a flat wall only one of them is ever taken.
+            void Tri(float3 p, half3 on, int layer, float tile, float3 dx, float3 dy, out half4 a, out half4 b, out half3 bn)
+            {
+                half3 w = abs(on); w = w*w; w = w*w; 
+                #if _LITE
+                w = w*w; w *= w;
+                #endif
+                w = saturate(w/(w.x+w.y+w.z)-.04); w /= w.x+w.y+w.z; a = 0; b = 0; bn = 0; float k = 1/tile; p *= k; dx *= k; dy *= k; half3 s = sign(on);
+                [branch] if (w.x > 0) { float2 u = p.zy; half4 q = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Bump, sampler_Bump, u, layer, dx.zy, dy.zy); a += w.x*SAMPLE_TEXTURE2D_ARRAY_GRAD(_Surface, sampler_Surface, u, layer, dx.zy, dy.zy); b += w.x*q; q.xy = q.xy*2-1; bn += w.x*half3(0, q.y, q.x); }
+                [branch] if (w.y > 0) { float2 u = p.xz; half4 q = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Bump, sampler_Bump, u, layer, dx.xz, dy.xz); a += w.y*SAMPLE_TEXTURE2D_ARRAY_GRAD(_Surface, sampler_Surface, u, layer, dx.xz, dy.xz); b += w.y*q; q.xy = q.xy*2-1; bn += w.y*half3(q.x, 0, q.y); }
+                [branch] if (w.z > 0) { float2 u = p.xy; half4 q = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Bump, sampler_Bump, u, layer, dx.xy, dy.xy); a += w.z*SAMPLE_TEXTURE2D_ARRAY_GRAD(_Surface, sampler_Surface, u, layer, dx.xy, dy.xy); b += w.z*q; q.xy = q.xy*2-1; bn += w.z*half3(q.x, q.y, 0); }
+            }
+            half D(half nh, half r) { half a = r*r, d = (nh*a-nh)*nh+1; return a/(d*d+1e-4); }
+            half4 frag(V i) : SV_Target
+            {
+                int L = LAYER(i.mat); half3 n = normalize(i.n), on = normalize(i.on); half3 alb = i.col.rgb; half smooth = i.mat.z, metal = i.mat.w, ao = 1, strength = i.mat.y; float3 dx = ddx(i.os), dy = ddy(i.os); half trans = 0; float3 view = normalize(_WorldSpaceCameraPos-i.ws);
+                bool land = L == 20; float big = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.013, 0).r, mid = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.11+i.ws.y*.07, 0).g; half green = 0;
+                if (land) { green = smoothstep(.70, .80, on.y+(mid-.5)*.25)*(1-smoothstep(82, 118, i.ws.y+big*40)); L = green > .5 ? 1 : 10; alb = green > .5 ? lerp(half3(.115, .165, .035), half3(.20, .205, .05), big) : lerp(half3(.20, .165, .13), half3(.29, .255, .215), big); float beach = 1-smoothstep(1.0, 1.75, i.ws.y+(mid-.5)*.5); if (beach > .5) { L = 13; alb = half3(.56, .44, .27); } strength = 1; smooth = .1; metal = 0; }
+                half snow = 0; if (_Snow > .5) { snow = smoothstep(112, 142, i.ws.y+(big-.5)*34)*smoothstep(.42, .72, on.y+(mid-.5)*.5+smoothstep(150, 200, i.ws.y)*.14); if (land) snow = max(snow, smoothstep(.35, .62, on.y+(mid-.5)*.3)*smoothstep(132, 170, i.ws.y)); if (snow > .5) { L = 11; alb = half3(.80, .84, .92); strength = .8; smooth = .30; metal = 0; } }
+                if (L >= 1 && L <= 16)
+                {
+                    half4 a, b; half3 bn; int k = L-1; Tri(i.os, on, k, TILE[k], dx, dy, a, b, bn); half3 g = a.rgb*a.rgb*(a.rgb*.7+.3)*4.9; alb *= lerp(half3(1,1,1), g, strength); n = normalize(n+TransformObjectToWorldDir(bn, false)*BUMP[k]*strength); smooth = lerp(smooth, saturate(smooth+(.62-a.a)*.5), strength); ao = lerp(1, b.b, strength*.8);
+                }
+                else if (L == 17) { trans = .55; half2 q = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, (abs(on.y) > .6 ? i.os.xz : i.os.xy+i.os.zz*.7)*.9).rg; alb *= .55+.95*q.g; n = normalize(n+(half3(q.g, q.r, q.g)-.5)*1.3); }
+                else if (L == 18) { alb *= .35; smooth = .96; metal = .35; }
+                else if (L == 19) trans = .5;
+                if (snow > .5 && snow < .62) alb *= .86;
+                float4 sc = TransformWorldToShadowCoord(i.ws); Light l = GetMainLight(sc, i.ws, 1); half sh = l.shadowAttenuation; float cl = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.0022+_Time.y*.0011, 0).r; sh *= 1-.45*smoothstep(.50, .66, cl);
+                half occ = ao; 
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                { AmbientOcclusionFactor f = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.cs)); occ *= f.indirectAmbientOcclusion; sh *= f.directAmbientOcclusion; }
+                #endif
+                half3 sun = _SunCol.rgb*sh; half nl = dot(n, _SunDir.xyz), rough = max(1-smooth, .045); rough *= rough; half3 f0 = lerp(half3(.04, .04, .04), alb, metal), dif = alb*(1-metal); half3 H = normalize(view+_SunDir.xyz); half nh = saturate(dot(n, H)), lh = saturate(dot(_SunDir.xyz, H)), nv = saturate(dot(n, view));
+                half3 c = dif*sun*(saturate(nl)+trans*saturate(-nl*.5+.35)*.8); c += min(D(nh, rough)*.25/max(lh*lh*(rough+.5)*1.2, .06), 28)*f0*sun*saturate(nl);
+                // light from the sky, from the haze at the sides and bounced off the ground
+                half3 amb = lerp(_Horizon.rgb*.62+_Glow.rgb*.10*saturate(dot(n.xz, _SunDir.xz)*.5+.5), _Zenith.rgb*1.05+_Horizon.rgb*.22, saturate(n.y)); amb = lerp(amb, _Ground.rgb*.75+_SunCol.rgb*.055, saturate(-n.y)); c += dif*amb*occ;
+                float3 r = reflect(-view, n); half3 env = lerp(SkyBase(r), amb, saturate(rough*1.4)); half fr = Pow4(1-nv)*(1-rough*.8); c += env*(f0+(1-f0)*fr*.6)*occ*lerp(.5, 1, smooth);
+                float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*_BulbCol.a*saturate(dot(n, tb/bd)*.75+.25)/(1+bd*bd*.0011)*(1-smoothstep(_Bulb.w*.5, _Bulb.w, bd));
+                c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(Haze(c, i.ws), 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster" Tags { "LightMode"="ShadowCaster" } ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "World.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float4 vert(Attributes v) : SV_POSITION { float3 p = Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos); return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, TransformObjectToWorldNormal(v.nor), _LightDirection))); }
+            half4 frag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly" Tags { "LightMode"="DepthOnly" } ZWrite On ColorMask R Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "World.hlsl"
+            float4 vert(Attributes v) : SV_POSITION { return TransformWorldToHClip(Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos)); }
+            half4 frag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals" Tags { "LightMode"="DepthNormals" } ZWrite On Cull [_Cull]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "World.hlsl"
+            struct V { float4 cs : SV_POSITION; half3 n : TEXCOORD0; };
+            V vert(Attributes v) { V o; o.cs = TransformWorldToHClip(Wind3(TransformObjectToWorld(v.pos), v.mat, v.pos)); o.n = TransformObjectToWorldNormal(v.nor); return o; }
+            half4 frag(V i) : SV_Target { return half4(normalize(i.n), 0); }
+            ENDHLSL
+        }
+    }
+}

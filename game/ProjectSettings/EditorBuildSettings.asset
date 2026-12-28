@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Mountain.unity
+    guid: 07bfc9edab5b74e6a99f022d1ac34f3b
   m_configObjects: {}

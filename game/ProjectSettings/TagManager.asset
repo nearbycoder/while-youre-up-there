@@ -13,13 +13,13 @@ TagManager:
   - UI
   - 
   - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - World
+  - Mover
+  - Ladder
+  - Dad
+  - Prop
+  - Ghost
+  - Bulb
   - 
   - 
   - 

@@ -1,0 +1,152 @@
+/// Everything that is not a person. Origins sit where the thing meets the ground unless a comment says otherwise.
+namespace bloodshot.wyut
+
+priv fn mirror2(mut m: bloodshot.Mesh3D, lo: bloodshot.V3, hi: bloodshot.V3, r: f32) { bar(mut m, lo, hi, r); bar(mut m, v(-hi.x, lo.y, lo.z), v(-lo.x, hi.y, hi.z), r) }
+pub fn wheel(r: f32, w: f32) -> bloodshot.Mesh3D { // axle along X
+    let t = lathe([p(r * 0.62, -w * 0.5), p(r * 0.93, -w * 0.5), p(r, -w * 0.36), p(r, w * 0.36), p(r * 0.93, w * 0.5), p(r * 0.62, w * 0.5)], 22u32)
+    let o = mesh(); put(mut o, t, turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 0.0, 0.0))); o
+}
+pub fn hub(r: f32, w: f32) -> bloodshot.Mesh3D {
+    let o = mesh(); rod(mut o, v(-w * 0.44, 0.0, 0.0), v(w * 0.44, 0.0, 0.0), r * 0.63)
+    for i in 0..5 { let a = i.to_f32() * 1.2566; for s in [-1.0f32, 1.0f32] { rod(mut o, v(s * w * 0.40, 0.0, 0.0), v(s * w * 0.49, sn(a) * r * 0.34, cs(a) * r * 0.34), r * 0.10) } }
+    for s in [-1.0f32, 1.0f32] { rod(mut o, v(s * w * 0.40, 0.0, 0.0), v(s * w * 0.54, 0.0, 0.0), r * 0.15) }
+    o
+}
+/// One section of the ladder: I-beam rails, D-shaped rungs, rubber feet. Rungs sit exactly where the colliders are.
+pub fn ladder(fly: bool) -> Model {
+    let m = Model { name: if fly { "ladder_fly" } else { "ladder_base" } }; let a = mesh(); let g = mesh(); let f = mesh(); let y = mesh()
+    for s in [-1.0f32, 1.0f32] {
+        let x = 0.21 * s
+        bar(mut a, v(x - 0.004, 0.05, -0.034), v(x + 0.004, 3.30, 0.034), 0.002)
+        bar(mut a, v(x - 0.016, 0.05, -0.038), v(x + 0.016, 3.30, -0.031), 0.002); bar(mut a, v(x - 0.016, 0.05, 0.031), v(x + 0.016, 3.30, 0.038), 0.002)
+        if fly { bar(mut g, v(x - 0.021, 3.26, -0.043), v(x + 0.021, 3.35, 0.043), 0.010); bar(mut g, v(x - 0.019, 0.0, -0.041), v(x + 0.019, 0.05, 0.041), 0.006) }
+        else { box_c(mut f, v(x, 0.018, 0.0), v(0.056, 0.036, 0.105), 0.010); box_c(mut a, v(x, 0.070, 0.0), v(0.030, 0.085, 0.060), 0.006); rod(mut y, v(x - 0.03, 0.068, 0.0), v(x + 0.03, 0.068, 0.0), 0.011); bar(mut g, v(x - 0.019, 3.29, -0.041), v(x + 0.019, 3.35, 0.041), 0.006) }
+    }
+    for i in 0..11 {
+        let h = 0.15 + i.to_f32() * 0.305; rod(mut a, v(-0.212, h, 0.0), v(0.212, h, 0.0), 0.0165); box_c(mut a, v(0.0, h + 0.012, 0.0), v(0.40, 0.007, 0.034), 0.002)
+        for s in [-1.0f32, 1.0f32] { rod(mut y, v(0.205 * s, h, 0.0), v(0.219 * s, h, 0.0), 0.021) }
+    }
+    if fly { for s in [-1.0f32, 1.0f32] { box_c(mut y, v(0.17 * s, 0.215, -0.026), v(0.030, 0.12, 0.045), 0.005); box_c(mut y, v(0.17 * s, 0.150, -0.055), v(0.026, 0.026, 0.050), 0.006) } }
+    let l = mesh(); box_c(mut l, v(if fly { 0.226 } else { -0.226 }, 1.7, 0.0), v(0.002, 0.34, 0.050), 0.0008)
+    m.add("root", "alu", move a); m.add("root", if fly { "orange" } else { "orange" }, move g); m.add("root", "steel", move y); m.add("root", "yellow", move l); if !fly { m.add("root", "rubber", move f) }
+    m
+}
+priv fn car_body(l: f32, w: f32, h: f32, cab0: f32, cab1: f32, hood: f32) -> bloodshot.Mesh3D {
+    let o = mesh(); let a = l * 0.5
+    let side = slab([bloodshot.Point2 { x: -a, y: 0.34 }, bloodshot.Point2 { x: a - 0.10, y: 0.34 }, bloodshot.Point2 { x: a, y: 0.50 }, bloodshot.Point2 { x: a - 0.06, y: hood - 0.10 }, bloodshot.Point2 { x: cab1 + 0.30, y: hood }, bloodshot.Point2 { x: cab0 - 0.30, y: hood + 0.02 }, bloodshot.Point2 { x: -a + 0.05, y: hood - 0.02 }, bloodshot.Point2 { x: -a - 0.02, y: 0.55 }], w, 0.055)
+    put(mut o, side, bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(0.0, 1.0, 0.0), z: v(-1.0, 0.0, 0.0), origin: v(0.0, 0.0, 0.0) })
+    let roof = mesh(); bar(mut roof, v(-w * 0.41, h - 0.09, cab0 + 0.10), v(w * 0.41, h, cab1 - 0.34), 0.04); put(mut o, roof, at(0.0, 0.0, 0.0))
+    for s in [-1.0f32, 1.0f32] { for z in [cab0 + 0.16, (cab0 + cab1) * 0.5 - 0.1, cab1 - 0.40] { strut(mut o, v(s * w * 0.40, h - 0.05, z), v(s * w * 0.475, hood - 0.02, if z > cab1 - 0.5 { cab1 + 0.22 } else if z < cab0 + 0.2 { cab0 - 0.18 } else { z }), 0.055, 0.075) } }
+    o
+}
+priv fn glass_cab(w: f32, h: f32, cab0: f32, cab1: f32, hood: f32) -> bloodshot.Mesh3D {
+    let o = mesh(); let s = slab([bloodshot.Point2 { x: cab0 - 0.20, y: hood - 0.03 }, bloodshot.Point2 { x: cab1 + 0.23, y: hood - 0.03 }, bloodshot.Point2 { x: cab1 - 0.37, y: h - 0.05 }, bloodshot.Point2 { x: cab0 + 0.11, y: h - 0.05 }], w * 0.86, 0.02)
+    put(mut o, s, bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(0.0, 1.0, 0.0), z: v(-1.0, 0.0, 0.0), origin: v(0.0, 0.0, 0.0) }); o
+}
+priv fn wheels(mut m: Model, w: f32, z0: f32, z1: f32, r: f32) {
+    let t = mesh(); let h = mesh(); for s in [-1.0f32, 1.0f32] { for z in [z0, z1] { put(mut t, wheel(r, 0.21), at(s * (w * 0.5 - 0.09), r, z)); put(mut h, hub(r, 0.21), at(s * (w * 0.5 - 0.09), r, z)) } }
+    m.add("root", "rubber", move t); m.add("root", "chrome", move h)
+}
+pub fn car() -> Model {
+    let m = Model { name: "car" }; m.add("root", "paint", car_body(4.3, 1.80, 1.44, -1.45, 0.75, 0.92)); m.add("root", "glass", glass_cab(1.80, 1.44, -1.45, 0.75, 0.92)); wheels(mut m, 1.80, -1.32, 1.36, 0.33)
+    let b = mesh(); box_c(mut b, v(0.0, 0.42, 2.10), v(1.70, 0.20, 0.16), 0.05); box_c(mut b, v(0.0, 0.42, -2.12), v(1.70, 0.20, 0.16), 0.05); box_c(mut b, v(0.0, 0.66, 2.10), v(0.90, 0.11, 0.06), 0.02); for s in [-1.0f32, 1.0f32] { box_c(mut b, v(0.98 * s, 1.0, 0.62), v(0.18, 0.12, 0.10), 0.03) }; m.add("root", "black", move b)
+    let l = mesh(); let r = mesh(); for s in [-1.0f32, 1.0f32] { box_c(mut l, v(0.68 * s, 0.68, 2.09), v(0.32, 0.14, 0.08), 0.03); box_c(mut r, v(0.70 * s, 0.76, -2.12), v(0.30, 0.13, 0.08), 0.03) }; m.add("root", "headlight", move l); m.add("root", "taillight", move r); m
+}
+pub fn van() -> Model {
+    let m = Model { name: "van" }; let o = mesh(); let g = mesh(); let w = 2.05
+    let s = slab([bloodshot.Point2 { x: -2.7, y: 0.36 }, bloodshot.Point2 { x: 2.55, y: 0.36 }, bloodshot.Point2 { x: 2.68, y: 0.95 }, bloodshot.Point2 { x: 2.25, y: 1.25 }, bloodshot.Point2 { x: 1.60, y: 2.30 }, bloodshot.Point2 { x: 1.35, y: 2.42 }, bloodshot.Point2 { x: -2.65, y: 2.42 }, bloodshot.Point2 { x: -2.74, y: 2.30 }], w, 0.06)
+    put(mut o, s, bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(0.0, 1.0, 0.0), z: v(-1.0, 0.0, 0.0), origin: v(0.0, 0.0, 0.0) }); m.add("root", "paint", move o)
+    for x in [-1.0f32, 1.0f32] { box_c(mut g, v(x * 1.027, 1.72, 1.20), v(0.02, 0.62, 0.84), 0.008) }
+    strut(mut g, v(0.0, 1.32, 2.24), v(0.0, 2.20, 1.69), 1.76, 0.04); m.add("root", "glass", move g); wheels(mut m, w, -1.75, 1.75, 0.38)
+    let b = mesh(); box_c(mut b, v(0.0, 0.46, 2.62), v(1.96, 0.24, 0.18), 0.05); box_c(mut b, v(0.0, 0.46, -2.74), v(1.96, 0.24, 0.12), 0.04); m.add("root", "black", move b)
+    let l = mesh(); for x in [-1.0f32, 1.0f32] { box_c(mut l, v(0.76 * x, 0.80, 2.63), v(0.32, 0.20, 0.08), 0.03) }; m.add("root", "headlight", move l)
+    let r = mesh(); for x in [-1.0f32, 1.0f32] { box_c(mut r, v(0.88 * x, 1.05, -2.73), v(0.14, 0.42, 0.06), 0.02) }; m.add("root", "taillight", move r); m
+}
+pub fn bus() -> Model {
+    let m = Model { name: "bus" }; let o = mesh(); bar(mut o, v(-1.25, 0.42, -5.4), v(1.25, 1.55, 5.4), 0.09); bar(mut o, v(-1.25, 2.55, -5.4), v(1.25, 3.05, 5.4), 0.12)
+    for i in 0..8 { let z = -5.25 + i.to_f32() * 1.5; for s in [-1.0f32, 1.0f32] { box_c(mut o, v(s * 1.20, 2.05, z), v(0.09, 1.1, 0.14), 0.01) } }; m.add("root", "paint", move o)
+    let g = mesh(); bar(mut g, v(-1.20, 1.5, -5.33), v(1.20, 2.6, 5.33), 0.05); m.add("root", "glass", move g); wheels(mut m, 2.5, -3.3, 3.3, 0.48)
+    let l = mesh(); for s in [-1.0f32, 1.0f32] { box_c(mut l, v(0.92 * s, 0.82, 5.38), v(0.34, 0.24, 0.09), 0.04) }; m.add("root", "headlight", move l)
+    let k = mesh(); box_c(mut k, v(0.0, 2.80, 5.40), v(1.7, 0.30, 0.05), 0.02); box_c(mut k, v(0.0, 0.50, 5.42), v(2.3, 0.22, 0.14), 0.04); m.add("root", "black", move k); let t = mesh(); box_c(mut t, v(0.0, 2.80, 5.43), v(1.4, 0.17, 0.02), 0.005); m.add("root", "amber", move t); m
+}
+pub fn bulb(big: bool) -> Model { // origin where the thread ends and the glass begins, glass up
+    let m = Model { name: if big { "bulb_big" } else { "bulb" } }; let k = if big { 1.9 } else { 1.0 }
+    m.add("root", "bulbglass", lathe([p(0.0, 0.112 * k), p(0.012 * k, 0.1105 * k), p(0.022 * k, 0.104 * k), p(0.029 * k, 0.090 * k), p(0.0305 * k, 0.076 * k), p(0.028 * k, 0.058 * k), p(0.021 * k, 0.036 * k), p(0.0145 * k, 0.018 * k), p(0.0135 * k, 0.0)], 28u32))
+    let t: Vec<bloodshot.Profile3D> = []; t.push(p(0.0140 * k, 0.003)); for i in 0..7 { let y = -0.0008 - i.to_f32() * 0.0038 * k; t.push(p(0.0137 * k, y)); t.push(p(0.0124 * k, y - 0.0019 * k)) }; t.push(p(0.006 * k, -0.031 * k)); t.push(p(0.0, -0.032 * k)); m.add("root", "brass", lathe(t.view_of(), 24u32))
+    let f = mesh(); rod(mut f, v(-0.007 * k, 0.03 * k, 0.0), v(-0.010 * k, 0.066 * k, 0.0), 0.0009 * k); rod(mut f, v(0.007 * k, 0.03 * k, 0.0), v(0.010 * k, 0.066 * k, 0.0), 0.0009 * k); for i in 0..6 { let a = -0.010 + i.to_f32() * 0.00333; rod(mut f, v(a * k, (0.066 + (if i % 2 == 0 { 0.0 } else { 0.008 })) * k, 0.0), v((a + 0.00333) * k, (0.066 + (if i % 2 == 0 { 0.008 } else { 0.0 })) * k, 0.0), 0.0009 * k) }; m.add("root", "filament", move f); m
+}
+pub fn phone() -> Model { let m = Model { name: "phone" }; let a = mesh(); box_c(mut a, v(0.0, 0.0, 0.0), v(0.074, 0.150, 0.0095), 0.004); m.add("root", "black", move a); let s = mesh(); box_c(mut s, v(0.0, 0.0, 0.0045), v(0.067, 0.142, 0.0016), 0.0005); m.add("root", "screen", move s); m }
+pub fn beer() -> Model { let m = Model { name: "beer" }; m.add("root", "beercan", lathe([p(0.0, 0.003), p(0.024, 0.0), p(0.0325, 0.010), p(0.0330, 0.014), p(0.0330, 0.108), p(0.0325, 0.110)], 24u32)); m.add("root", "chrome", lathe([p(0.0326, 0.109), p(0.027, 0.121), p(0.0262, 0.123), p(0.0245, 0.121), p(0.0, 0.120)], 24u32)); m }
+pub fn chair() -> Model { // Gary's: tube frame, woven straps
+    let m = Model { name: "lawnchair" }; let f = mesh(); let w = mesh(); let u = mesh()
+    for s in [-1.0f32, 1.0f32] { let x = 0.29 * s; rod(mut f, v(x, 0.0, 0.26), v(x, 0.62, -0.05), 0.0125); rod(mut f, v(x, 0.0, -0.32), v(x, 0.42, 0.27), 0.0125); rod(mut f, v(x, 0.40, 0.26), v(x, 0.37, -0.20), 0.0125); rod(mut f, v(x, 0.36, -0.20), v(x, 0.98, -0.42), 0.0125); rod(mut f, v(x, 0.62, -0.30), v(x, 0.62, 0.20), 0.0125); box_c(mut u, v(x, 0.640, -0.04), v(0.05, 0.022, 0.46), 0.010) }
+    for q in [v(0.0, 0.0, 0.26), v(0.0, 0.0, -0.32), v(0.0, 0.98, -0.42), v(0.0, 0.40, 0.26)] { rod(mut f, v(-0.29, q.y, q.z), v(0.29, q.y, q.z), 0.0125) }
+    for i in 0..5 { let z = 0.20 - i.to_f32() * 0.092; box_c(mut w, v(0.0, 0.405 - i.to_f32() * 0.006, z), v(0.58, 0.005, 0.062), 0.001); let t = 0.14 + i.to_f32() * 0.185; box_c(mut w, v(0.0, 0.36 + 0.62 * t, -0.20 - 0.22 * t), v(0.58, 0.062, 0.005), 0.001) }
+    for i in 0..5 { let x = -0.20 + i.to_f32() * 0.10; strut(mut w, v(x, 0.410, 0.26), v(x, 0.378, -0.20), 0.058, 0.004); strut(mut w, v(x, 0.37, -0.196), v(x, 0.98, -0.415), 0.058, 0.004) }
+    m.add("root", "alu", move f); m.add("root", "webbing", move w); m.add("root", "wood", move u); m
+}
+pub fn lamp() -> Model { let m = Model { name: "streetlamp" }; let o = lathe([p(0.0, 5.62), p(0.045, 5.62), p(0.045, 1.2), p(0.075, 1.12), p(0.075, 0.9), p(0.10, 0.82), p(0.11, 0.30), p(0.17, 0.22), p(0.19, 0.0)], 16u32); for i in 0..8 { let a = i.to_f32() * 0.18; let b = a + 0.18; rod(mut o, v(0.0, 5.55 + sn(a) * 0.55, 1.0 - cs(a) * 1.0), v(0.0, 5.55 + sn(b) * 0.55, 1.0 - cs(b) * 1.0), 0.032) }
+    m.add("root", "iron", move o); let h = mesh(); put(mut h, lathe([p(0.0, 0.16), p(0.06, 0.15), p(0.12, 0.08), p(0.25, 0.0), p(0.23, -0.01)], 24u32), at(0.0, 5.98, 1.02)); m.add("root", "iron", move h); let g = mesh(); put(mut g, bloodshot.Mesh3D.icosphere(0.12, 2u32), at(0.0, 5.94, 1.02)); m.add("root", "lampglow", move g); m }
+pub fn hydrant() -> Model { let m = Model { name: "hydrant" }; let o = lathe([p(0.0, 0.78), p(0.04, 0.78), p(0.045, 0.72), p(0.12, 0.66), p(0.145, 0.58), p(0.155, 0.56), p(0.155, 0.53), p(0.115, 0.52), p(0.115, 0.14), p(0.16, 0.12), p(0.16, 0.04), p(0.13, 0.03), p(0.13, 0.0)], 20u32); rod(mut o, v(-0.21, 0.40, 0.0), v(0.21, 0.40, 0.0), 0.055); rod(mut o, v(0.0, 0.38, 0.0), v(0.0, 0.38, 0.20), 0.072); m.add("root", "hydrantred", move o); let c = mesh(); for s in [-1.0f32, 1.0f32] { rod(mut c, v(0.17 * s, 0.40, 0.0), v(0.225 * s, 0.40, 0.0), 0.066) }; rod(mut c, v(0.0, 0.38, 0.17), v(0.0, 0.38, 0.215), 0.085); m.add("root", "cream", move c); m }
+pub fn mailbox() -> Model { let m = Model { name: "mailbox" }; let w = mesh(); bar(mut w, v(-0.05, 0.0, -0.05), v(0.05, 1.05, 0.05), 0.012); bar(mut w, v(-0.045, 0.94, -0.18), v(0.045, 1.02, 0.24), 0.01); m.add("root", "wood", move w); let b = mesh(); let pts: Vec<bloodshot.Point2> = []; pts.push(bloodshot.Point2 { x: -0.095, y: 0.0 }); pts.push(bloodshot.Point2 { x: 0.095, y: 0.0 }); for i in 0..9 { let a = i.to_f32() * 0.3927; pts.push(bloodshot.Point2 { x: cs(a) * 0.095, y: 0.12 + sn(a) * 0.095 }) }; put(mut b, slab(pts.view_of(), 0.48, 0.008), at(0.0, 1.02, 0.02)); m.add("root", "navy", move b); let f = mesh(); box_c(mut f, v(0.104, 1.20, 0.10), v(0.008, 0.20, 0.03), 0.002); box_c(mut f, v(0.104, 1.28, 0.06), v(0.008, 0.06, 0.10), 0.002); m.add("root", "red", move f); m }
+pub fn sawhorse() -> Model { let m = Model { name: "sawhorse" }; let w = mesh(); bar(mut w, v(-0.55, 0.62, -0.045), v(0.55, 0.71, 0.045), 0.006); for s in [-1.0f32, 1.0f32] { for z in [-1.0f32, 1.0f32] { strut(mut w, v(0.42 * s, 0.66, 0.02 * z), v(0.50 * s, 0.0, 0.25 * z), 0.09, 0.035) }; strut(mut w, v(0.46 * s, 0.30, -0.15), v(0.46 * s, 0.30, 0.15), 0.08, 0.02) }; m.add("root", "pine", move w); m }
+pub fn grill() -> Model { let m = Model { name: "grill" }; let b = mesh(); put(mut b, lathe([p(0.0, 1.20), p(0.10, 1.19), p(0.22, 1.12), p(0.29, 0.98), p(0.30, 0.88), p(0.285, 0.86), p(0.285, 0.84), p(0.29, 0.80), p(0.24, 0.66), p(0.12, 0.58), p(0.0, 0.57)], 28u32), at(0.0, 0.0, 0.0)); m.add("root", "enamel", move b); let c = mesh(); for i in 0..3 { let a = i.to_f32() * 2.094 + 0.5; rod(mut c, v(sn(a) * 0.16, 0.66, cs(a) * 0.16), v(sn(a) * 0.32, 0.02, cs(a) * 0.32), 0.012) }; put(mut c, lathe([p(0.0, 0.33), p(0.20, 0.33), p(0.21, 0.35), p(0.20, 0.32), p(0.0, 0.32)], 20u32), at(0.0, 0.0, 0.0)); rod(mut c, v(-0.06, 1.24, 0.0), v(0.06, 1.24, 0.0), 0.014); m.add("root", "chrome", move c); m }
+pub fn gnome() -> Model { let m = Model { name: "gnome" }; m.add("root", "red", lathe([p(0.0, 0.62), p(0.02, 0.58), p(0.05, 0.50), p(0.085, 0.42), p(0.098, 0.38), p(0.06, 0.375)], 20u32)); m.add("root", "navy", lathe([p(0.07, 0.27), p(0.10, 0.22), p(0.125, 0.12), p(0.12, 0.04), p(0.10, 0.0), p(0.0, 0.0)], 20u32)); let h = mesh(); put(mut h, bloodshot.Mesh3D.icosphere(0.082, 3u32), at(0.0, 0.345, 0.0)); put(mut h, bloodshot.Mesh3D.icosphere(0.024, 2u32), at(0.0, 0.35, 0.085)); m.add("root", "skin", move h); let b = mesh(); put(mut b, bloodshot.Mesh3D.icosphere(1.0, 3u32), bloodshot.Transform3D { x: v(0.075, 0.0, 0.0), y: v(0.0, 0.105, 0.0), z: v(0.0, 0.0, 0.05), origin: v(0.0, 0.255, 0.060) }); m.add("root", "white", move b); m }
+pub fn flamingo() -> Model { let m = Model { name: "flamingo" }; let b = mesh(); put(mut b, bloodshot.Mesh3D.icosphere(1.0, 3u32), bloodshot.Transform3D { x: v(0.085, 0.0, 0.0), y: v(0.0, 0.11, -0.03), z: v(0.0, 0.05, 0.19), origin: v(0.0, 0.62, 0.0) }); let q = [v(0.0, 0.66, 0.15), v(0.0, 0.76, 0.24), v(0.0, 0.88, 0.23), v(0.0, 0.98, 0.15), v(0.0, 1.05, 0.15), v(0.0, 1.07, 0.21)]; for i in 0..5 { cone(mut b, q[i], q[i + 1], 0.036 - i.to_f32() * 0.003, 0.033 - i.to_f32() * 0.003, 12u64) }; put(mut b, bloodshot.Mesh3D.icosphere(0.046, 2u32), at(0.0, 1.06, 0.22)); m.add("root", "pink", move b); let k = mesh(); cone(mut k, v(0.0, 1.05, 0.25), v(0.0, 0.98, 0.315), 0.024, 0.006, 10u64); m.add("root", "black", move k); let l = mesh(); rod(mut l, v(0.03, 0.55, 0.0), v(0.03, 0.0, 0.0), 0.006); rod(mut l, v(-0.03, 0.55, 0.0), v(-0.03, 0.0, 0.0), 0.006); m.add("root", "steel", move l); m }
+pub fn hedgehog_tree(kind: u32) -> Model { // 0 oak, 1 pine, 2 snowy pine
+    let m = Model { name: if kind == 0u32 { "oak" } else if kind == 1u32 { "pine" } else { "pine_snow" } }; let t = mesh(); let l = mesh()
+    if kind == 0u32 {
+        cone(mut t, v(0.0, -0.3, 0.0), v(0.05, 1.5, 0.0), 0.24, 0.17, 10u64); cone(mut t, v(0.05, 1.45, 0.0), v(-0.10, 3.4, 0.1), 0.17, 0.09, 9u64); cone(mut t, v(0.05, 1.7, 0.0), v(0.9, 3.0, 0.3), 0.11, 0.05, 7u64); cone(mut t, v(0.0, 1.9, 0.0), v(-0.8, 3.0, -0.4), 0.10, 0.05, 7u64)
+        for i in 0..11 { let a = i.to_f32() * 2.4; let r = if i < 7 { 1.15 } else { 0.5 }; let y = if i < 7 { 3.1 + 0.35 * sn(a * 3.1) } else { 4.1 + 0.3 * sn(a * 2.0) }; put(mut l, blob(0.95 + 0.22 * sn(a * 1.7), i), at(sn(a) * r, y, cs(a) * r)) }
+    } else {
+        cone(mut t, v(0.0, -0.3, 0.0), v(0.0, 5.6, 0.0), 0.17, 0.03, 9u64); let n = 7u64
+        for i in 0..n { let y = 0.95 + i.to_f32() * 0.76; let r = 1.55 * (1.0 - i.to_f32() / 7.6); put(mut l, skirt(r, 0.95, i), at(0.0, y, 0.0)) }
+    }
+    m.add("root", "bark", move t); m.add("root", if kind == 0u32 { "leaves" } else if kind == 1u32 { "needles" } else { "snowneedles" }, move l); m
+}
+priv fn blob(r: f32, seed: u64) -> bloodshot.Mesh3D { let b = bloodshot.Mesh3D.icosphere(r, 2u32); let k = seed.to_f32() * 1.7; for i in 0..b.positions.len() { let q = b.positions[i]; let d = 1.0 + 0.13 * sn(q.x * 5.1 / r + k) * sn(q.y * 4.7 / r + k * 1.3) + 0.09 * sn(q.z * 9.0 / r + q.x * 7.0 / r + k) + 0.05 * sn(q.y * 17.0 / r + q.z * 15.0 / r); b.positions[i] = v(q.x * d, q.y * d * 0.86, q.z * d) }; b.creased_normals(75.0) }
+priv fn skirt(r: f32, h: f32, seed: u64) -> bloodshot.Mesh3D { // a drooping cone with a ragged hem
+    let o = mesh(); let n = 22u64; for j in 0..2 { for i in 0..n { let a0 = (i.to_f32() + seed.to_f32() * 0.37) * 6.28318 / n.to_f32(); let am = a0 + 3.14159 / n.to_f32(); let a1 = a0 + 6.28318 / n.to_f32(); let ragged = 0.86 + 0.16 * sn(i.to_f32() * 2.3 + seed.to_f32()); let r0 = r * (if j == 0 { 1.0 } else { 0.72 }) * ragged; let y = if j == 0 { -0.18 } else { 0.10 }
+        let top = v(0.0, h, 0.0); let l = v(sn(a0) * r0 * 0.84, y + 0.09, cs(a0) * r0 * 0.84); let c = v(sn(am) * r0, y - 0.05, cs(am) * r0); let q = v(sn(a1) * r0 * 0.84, y + 0.09, cs(a1) * r0 * 0.84); tri(mut o, top, l, c); tri(mut o, top, c, q); tri(mut o, v(0.0, h * 0.25, 0.0), c, l); tri(mut o, v(0.0, h * 0.25, 0.0), q, c) } }
+    o
+}
+pub fn tri(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3) { let n = b.sub(a).cross(c.sub(a)).unit(); let i = m.positions.len().to_u32(); for q in [a, b, c] { m.positions.push(q); m.normals.push(n); m.uvs.push(bloodshot.UV3D { u: 0.0, v: 0.0 }) }; m.indices.push(i); m.indices.push(i + 1u32); m.indices.push(i + 2u32) }
+pub fn rock(seed: u64) -> Model { let m = Model { name: "rock${seed}" }; let b = bloodshot.Mesh3D.icosphere(1.0, 3u32); let k = seed.to_f32() * 3.1; for i in 0..b.positions.len() { let q = b.positions[i]; let d = 1.0 + 0.20 * sn(q.x * 2.3 + k) * cs(q.z * 2.9 + k) + 0.10 * sn(q.y * 6.1 + q.x * 4.0 + k * 2.0); let f = mn(1.0, 0.82 / mx(0.4, std.f32.abs(q.dot(v(sn(k), 0.4, cs(k)).unit())))); let g = mn(1.0, 0.86 / mx(0.4, std.f32.abs(q.dot(v(cs(k * 1.9), 0.7, sn(k * 2.3)).unit())))); b.positions[i] = v(q.x * d * f * g, q.y * d * f * g * 0.78, q.z * d * f * g) }; m.add("root", "rock", b.creased_normals(38.0)); m }
+pub fn dish() -> Model { // axis +Z, origin at the back hub
+    let m = Model { name: "dish" }; let q: Vec<bloodshot.Profile3D> = []; for i in 0..13 { let r = 1.0 * i.to_f32() / 12.0; q.push(p(r, 0.10 + r * r * 0.34)) }; q.push(p(1.02, 0.45)); for i in 0..13 { let r = 1.0 - 1.0 * i.to_f32() / 12.0; q.push(p(r, 0.07 + r * r * 0.34)) }
+    let o = mesh(); let x = turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0)); put(mut o, lathe(q.view_of(), 40u32), x); m.add("root", "white", move o); let a = mesh(); for i in 0..3 { let t = i.to_f32() * 2.094; rod(mut a, v(sn(t) * 0.80, cs(t) * 0.80, 0.33), v(0.0, 0.0, 1.05), 0.018) }; rod(mut a, v(0.0, 0.0, 0.92), v(0.0, 0.0, 1.16), 0.07); rod(mut a, v(0.0, 0.0, -0.12), v(0.0, 0.0, 0.10), 0.16); m.add("root", "steel", move a); m
+}
+pub fn gondola() -> Model { // hangs from its axle at the origin; floor at -2.15
+    let m = Model { name: "gondola" }; let f = mesh(); bar(mut f, v(-1.45, -2.27, -1.15), v(1.45, -2.15, 1.15), 0.02); m.add("root", "steel", move f)
+    let c = mesh(); for s in [-1.0f32, 1.0f32] { bar(mut c, v(1.36 * s - 0.045, -2.15, -1.10), v(1.36 * s + 0.045, -1.40, 1.10), 0.03) }; m.add("root", "paint", move c)
+    let r = mesh(); for x in [-1.36f32, 1.36f32] { for z in [-1.05f32, 1.05f32] { rod(mut r, v(x, -2.15, z), v(x * 0.55, -0.16, z * 0.35), 0.032) } }; rod(mut r, v(0.0, 0.0, -0.75), v(0.0, 0.0, 0.75), 0.055); m.add("root", "white", move r)
+    let q = lathe([p(0.0, 0.34), p(0.45, 0.24), p(1.0, 0.03), p(1.48, -0.14), p(1.44, -0.18), p(0.0, -0.10)], 12u32); m.add("root", "canopy", move q); let k = mesh(); put(mut k, bloodshot.Mesh3D.icosphere(0.09, 2u32), at(0.0, 0.42, 0.0)); m.add("root", "amber", move k); m
+}
+pub fn coaster() -> Model { // one car, +Z forward, origin on the rails
+    let m = Model { name: "coaster" }; let b = mesh(); let s = slab([bloodshot.Point2 { x: -1.05, y: 0.20 }, bloodshot.Point2 { x: 1.0, y: 0.20 }, bloodshot.Point2 { x: 1.22, y: 0.42 }, bloodshot.Point2 { x: 0.95, y: 0.78 }, bloodshot.Point2 { x: 0.55, y: 0.92 }, bloodshot.Point2 { x: 0.45, y: 0.60 }, bloodshot.Point2 { x: -0.75, y: 0.58 }, bloodshot.Point2 { x: -0.80, y: 1.15 }, bloodshot.Point2 { x: -1.10, y: 1.18 }], 1.30, 0.05); put(mut b, s, bloodshot.Transform3D { x: v(0.0, 0.0, 1.0), y: v(0.0, 1.0, 0.0), z: v(-1.0, 0.0, 0.0), origin: v(0.0, 0.0, 0.0) }); m.add("root", "paint", move b)
+    let k = mesh(); box_c(mut k, v(0.0, 0.66, -0.30), v(1.10, 0.14, 0.62), 0.05); box_c(mut k, v(0.0, 0.98, -0.72), v(1.10, 0.55, 0.12), 0.05); m.add("root", "leather", move k); let c = mesh(); rod(mut c, v(-0.55, 0.98, 0.12), v(0.55, 0.98, 0.12), 0.026); for x in [-0.56f32, 0.56f32] { for z in [-0.70f32, 0.70f32] { put(mut c, hub(0.14, 0.12), at(x, 0.12, z)) } }; m.add("root", "chrome", move c); let l = mesh(); for x in [-0.4f32, 0.4f32] { put(mut l, bloodshot.Mesh3D.icosphere(0.075, 2u32), at(x, 0.62, 1.08)) }; m.add("root", "headlight", move l); m
+}
+pub fn container() -> Model { // 6.0 x 2.5 x 2.5, long side X
+    let m = Model { name: "container" }; let b = mesh(); let pts: Vec<bloodshot.Point2> = []; let n = 30u64; let l = 5.76
+    for i in 0..n { let x = -l * 0.5 + l * i.to_f32() / n.to_f32(); let w = l / n.to_f32(); pts.push(bloodshot.Point2 { x, y: 1.215 }); pts.push(bloodshot.Point2 { x: x + w * 0.35, y: 1.215 }); pts.push(bloodshot.Point2 { x: x + w * 0.5, y: 1.175 }); pts.push(bloodshot.Point2 { x: x + w * 0.85, y: 1.175 }) }
+    for i in 0..(pts.len() - 1) { quad(mut b, v(pts[i].x, 0.12, pts[i].y), v(pts[i + 1].x, 0.12, pts[i + 1].y), v(pts[i + 1].x, 2.42, pts[i + 1].y), v(pts[i].x, 2.42, pts[i].y)); quad(mut b, v(pts[i + 1].x, 0.12, -pts[i + 1].y), v(pts[i].x, 0.12, -pts[i].y), v(pts[i].x, 2.42, -pts[i].y), v(pts[i + 1].x, 2.42, -pts[i + 1].y)) }
+    bar(mut b, v(-2.95, 2.40, -1.20), v(2.95, 2.485, 1.20), 0.01); bar(mut b, v(-2.96, 0.12, -1.17), v(-2.90, 2.42, 1.17), 0.01); bar(mut b, v(2.90, 0.12, -1.17), v(2.96, 2.42, 1.17), 0.01)
+    for y in [0.075f32, 2.425f32] { for z in [-1.0f32, 1.0f32] { box_c(mut b, v(0.0, y, z * 1.205), v(5.9, 0.15, 0.09), 0.012) }; for x in [-1.0f32, 1.0f32] { box_c(mut b, v(x * 2.955, y, 0.0), v(0.09, 0.15, 2.45), 0.012) } }
+    for x in [-1.0f32, 1.0f32] { for z in [-1.0f32, 1.0f32] { box_c(mut b, v(x * 2.93, 1.25, z * 1.19), v(0.13, 2.5, 0.12), 0.012) } }; m.add("root", "paint", move b)
+    let s = mesh(); for z in [-0.75f32, -0.35f32, 0.35f32, 0.75f32] { rod(mut s, v(2.995, 0.16, z), v(2.995, 2.36, z), 0.020); box_c(mut s, v(3.01, 1.05, z + 0.08), v(0.03, 0.04, 0.24), 0.006) }; m.add("root", "steel", move s); m
+}
+pub fn quad(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { tri(mut m, a, b, c); tri(mut m, a, c, d) }
+pub fn seat() -> Model { // chairlift, hangs from the cable at the origin; seat top at -2.05
+    let m = Model { name: "chairlift" }; let s = mesh(); rod(mut s, v(0.0, 0.0, 0.0), v(0.0, -0.45, 0.0), 0.035); rod(mut s, v(0.0, -0.45, 0.0), v(0.0, -1.35, -0.42), 0.035); rod(mut s, v(-0.9, -1.35, -0.42), v(0.9, -1.35, -0.42), 0.030); for x in [-0.9f32, 0.9f32] { rod(mut s, v(x, -1.35, -0.42), v(x, -2.12, -0.32), 0.028); rod(mut s, v(x, -2.12, -0.32), v(x, -2.12, 0.28), 0.028) }; box_c(mut s, v(0.0, 0.05, 0.0), v(0.14, 0.18, 0.34), 0.03); m.add("root", "steel", move s); let w = mesh(); for i in 0..5 { box_c(mut w, v(0.0, -2.085, -0.24 + i.to_f32() * 0.125), v(1.84, 0.045, 0.11), 0.01) }; for i in 0..4 { box_c(mut w, v(0.0, -1.95 + i.to_f32() * 0.15, -0.36 - i.to_f32() * 0.012), v(1.84, 0.11, 0.04), 0.01) }; m.add("root", "red", move w); m
+}
+pub fn hook() -> Model { let m = Model { name: "hook" }; let o = mesh(); let r = 0.26; for i in 0..14 { let a = -1.2 + i.to_f32() * 0.30; let b = a + 0.30; cone(mut o, v(cs(a) * r, -1.05 + sn(a) * -r, 0.0), v(cs(b) * r, -1.05 + sn(b) * -r, 0.0), 0.075 - i.to_f32() * 0.003, 0.072 - i.to_f32() * 0.003, 10u64) }; rod(mut o, v(0.0, -0.80, 0.0), v(0.0, -0.45, 0.0), 0.07); m.add("root", "steel", move o); let b = mesh(); box_c(mut b, v(0.0, -0.22, 0.0), v(0.62, 0.55, 0.34), 0.06); m.add("root", "yellow", move b); m }
+pub fn barrel() -> Model { let m = Model { name: "barrel" }; m.add("root", "wood", lathe([p(0.0, 0.88), p(0.26, 0.88), p(0.275, 0.92), p(0.30, 0.92), p(0.35, 0.62), p(0.36, 0.46), p(0.35, 0.30), p(0.30, 0.0), p(0.0, 0.0)], 20u32)); let h = mesh(); for y in [0.14f32, 0.32f32, 0.60f32, 0.78f32] { let r = 0.366 - 0.30 * (y - 0.46) * (y - 0.46); put(mut h, lathe([p(r - 0.02, y - 0.022), p(r, y - 0.022), p(r, y + 0.022), p(r - 0.02, y + 0.022)], 20u32), at(0.0, 0.0, 0.0)) }; m.add("root", "iron", move h); m }
+pub fn cone_() -> Model { let m = Model { name: "cone" }; m.add("root", "orange", lathe([p(0.0, 0.70), p(0.03, 0.70), p(0.075, 0.46), p(0.105, 0.30), p(0.155, 0.035), p(0.0, 0.03)], 18u32)); m.add("root", "white", lathe([p(0.074, 0.48), p(0.080, 0.465), p(0.110, 0.305), p(0.100, 0.30)], 18u32)); let b = mesh(); bar(mut b, v(-0.20, 0.0, -0.20), v(0.20, 0.035, 0.20), 0.01); m.add("root", "black", move b); m }
+pub fn gargoyle() -> Model { let m = Model { name: "gargoyle" }; m.add("root", "castle", flesh(90u32, v(-0.6, -0.1, -0.5), v(0.6, 1.3, 0.8), 0.035)); m }
+pub fn duck() -> Model { let m = Model { name: "duck" }; m.add("root", "yellow", flesh(91u32, v(-0.8, -0.4, -1.0), v(0.8, 1.5, 1.0), 0.05)); let b = mesh(); put(mut b, bloodshot.Mesh3D.icosphere(1.0, 2u32), bloodshot.Transform3D { x: v(0.20, 0.0, 0.0), y: v(0.0, 0.075, 0.0), z: v(0.0, 0.0, 0.22), origin: v(0.0, 0.98, 0.72) }); m.add("root", "orange", move b); let e = mesh(); for s in [-1.0f32, 1.0f32] { put(mut e, bloodshot.Mesh3D.icosphere(0.062, 2u32), at(0.215 * s, 1.14, 0.56)) }; m.add("root", "black", move e); m }
+pub fn sculpt(k: u32, q: bloodshot.V3) -> f32 {
+    let x = std.f32.abs(q.x); let m = v(x, q.y, q.z)
+    if k == 91u32 { let d = un(ell(q, v(0.0, 0.25, -0.05), v(0.62, 0.45, 0.80)), ell(q, v(0.0, 1.02, 0.36), v(0.38, 0.37, 0.38)), 0.16); d = un(d, cap(q, v(0.0, 0.40, -0.62), v(0.0, 0.72, -0.86), 0.20, 0.05), 0.12); return un(d, ell(m, v(0.56, 0.34, -0.12), v(0.12, 0.22, 0.40)), 0.05) }
+    let d = un(ell(q, v(0.0, 0.42, -0.08), v(0.26, 0.36, 0.28)), ell(q, v(0.0, 0.86, 0.22), v(0.19, 0.19, 0.24)), 0.12); d = un(d, cap(m, v(0.16, 0.15, 0.10), v(0.20, 0.02, 0.36), 0.12, 0.09), 0.06); d = un(d, cap(m, v(0.20, 0.50, 0.08), v(0.17, 0.06, 0.34), 0.085, 0.07), 0.06); d = un(d, cap(m, v(0.10, 1.0, 0.12), v(0.19, 1.20, 0.0), 0.055, 0.012), 0.03); d = un(d, cap(q, v(0.0, 0.80, 0.36), v(0.0, 0.76, 0.50), 0.115, 0.085), 0.05); d = cut(d, -cap(q, v(0.0, 0.74, 0.40), v(0.0, 0.72, 0.70), 0.045, 0.05), 0.02); d = cut(d, -(m.sub(v(0.085, 0.92, 0.42)).length() - 0.045), 0.02)
+    let wing = mx(ell(m, v(0.42, 0.72, -0.22), v(0.34, 0.42, 0.40)), std.f32.abs(m.z + 0.24 + m.x * 0.25 + 0.03 * sn(m.x * 22.0)) - 0.030); un(d, wing, 0.03)
+}
