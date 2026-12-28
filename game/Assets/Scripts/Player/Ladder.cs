@@ -17,14 +17,16 @@ namespace WYUT
         public float Ext { get; private set; }
         public float Length => Section + Ext;
         /// <summary>Seconds since it last touched something that is not the player.</summary>
-        public float SinceTouch = 9; public float SinceFootTouch = 9;
+        public float SinceTouch = 9; public float SinceFootTouch = 9, SinceHighTouch = 9;
+        /// <summary>How long it has been leaning on something, minding its own business.</summary>
+        public float Leaning;
         /// <summary>Pose before and after the last tick, for smooth drawing between ticks.</summary>
         public Vector3 P0, P1; public Quaternion Q0, Q1; public float E0;
         public static PhysicsMaterial Metal, Rubber;
 
         public Ladder(Transform parent)
         {
-            if (!Metal) { Metal = new PhysicsMaterial("LadderMetal") { dynamicFriction = .32f, staticFriction = .38f, bounciness = .12f, bounceCombine = PhysicsMaterialCombine.Maximum }; Rubber = new PhysicsMaterial("LadderRubber") { dynamicFriction = .95f, staticFriction = 1.1f, bounciness = .05f }; }
+            if (!Metal) { Metal = new PhysicsMaterial("LadderMetal") { dynamicFriction = .32f, staticFriction = .38f, bounciness = .04f, bounceCombine = PhysicsMaterialCombine.Maximum }; Rubber = new PhysicsMaterial("LadderRubber") { dynamicFriction = .95f, staticFriction = 1.1f, bounciness = .05f }; }
             var g = new GameObject("Ladder") { layer = Lay.Ladder }; T = g.transform; T.SetParent(parent, false);
             Rb = g.AddComponent<Rigidbody>(); Rb.mass = Mass; Rb.linearDamping = .02f; Rb.angularDamping = .12f; Rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; Rb.maxAngularVelocity = 14; Rb.solverIterations = 24; Rb.solverVelocityIterations = 6; Rb.sleepThreshold = 0; // a sleeping body reports no contacts
             var fly = new GameObject("Fly") { layer = Lay.Ladder }; Fly = fly.transform; Fly.SetParent(T, false);

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Prints the path of a private copy of the project, brought up to date, so that several Unitys can work at once:  PROJ=$(tools/twin.sh course) tools/unity.sh ...
+R="$(cd "$(dirname "$0")/.." && pwd)"; T="$R/build/w/$1"; mkdir -p "$T"; [ -d "$T/Library" ] || [ ! -d "$R/game/Library" ] || cp -cR "$R/game/Library" "$T/Library" 2>/dev/null; rm -f "$T/Library/ArtifactDB-lock" "$T/Temp/UnityLockfile" 2>/dev/null; for d in Assets Packages ProjectSettings; do rsync -a --delete "$R/game/$d/" "$T/$d/"; done; echo "$T"

@@ -59,17 +59,17 @@ namespace WYUT
         // ------------------------------------------------------------------ hands
         void Use(Hand h, bool now, bool before)
         {
-            h.Want = now; if (now && !before) h.Pressed = true; if (!now) { if (h.On) LetGo(h); h.Pressed = false; return; }
+            h.Want = now; if (now && !before) h.Pressed = true; if (!now) { if (h.On) LetGo(h); h.Pressed = h.Torn = false; return; }
             if (h.On) { Check(h); return; }
-            if (h.Cool > 0 || MantleT > 0) return; if (FindRung(h, out int s, out float y, out float x, out float score)) { if (FindLedge(h, out var lp, out var lb) && Hanging && lp.y > Lad.World(s, y, x).y - .05f && Look.y > -.2f && !HigherRung()) Hook(h, lp, lb); else Grab(h, s, y, x); }
+            if (h.Cool > 0 || MantleT > 0 || h.Torn) return; if (FindRung(h, out int s, out float y, out float x, out float score)) { if (FindLedge(h, out var lp, out var lb) && Hanging && lp.y > Lad.World(s, y, x).y - .05f && Look.y > -.2f && !HigherRung()) Hook(h, lp, lb); else Grab(h, s, y, x); }
             else if (h.Pressed && FindLedge(h, out var p, out var b)) Hook(h, p, b);
         }
         void Check(Hand h)
         {
             var at = h.World(Lad); float d = Vector3.Distance(at, ShoulderAt(h.Side)); float f = h.J ? h.J.currentForce.magnitude : 0; h.Strain = Mathf.Lerp(h.Strain, f, .2f); bool far = d > (Grounded && at.y < Rb.position.y + .9f ? 1.95f : 1.4f);
-            if (far || h.Strain > 3000 * GripScale * Strength || h.OnLedge && h.Body && !h.Body.gameObject.activeInHierarchy) { LetGo(h); h.Cool = .3f; On?.Invoke("slip", f); }
+            if (far || h.Strain > 3000 * GripScale * Strength || h.OnLedge && h.Body && !h.Body.gameObject.activeInHierarchy) { LetGo(h); h.Cool = .3f; h.Torn = true; On?.Invoke("slip", f); }
         }
-        bool HigherRung() { float top = -9; foreach (var h in Hands) if (h.OnLadder) top = Mathf.Max(top, h.Along(Lad)); float up = Lad.Up.y >= 0 ? 1 : -1; return top > -8 && (up > 0 ? top + .28f < Lad.Length - .1f : top - .28f > .1f); }
+        bool HigherRung() { float left = -9; bool up = Lad.Up.y >= 0; foreach (var h in Hands) if (h.OnLadder) { float l = up ? Lad.Length - h.Along(Lad) : h.Along(Lad); left = left < -8 ? l : Mathf.Min(left, l); } return left > .38f; }
         bool FindRung(Hand h, out int sec, out float y, out float x, out float best)
         {
             sec = 0; y = 0; x = 0; best = 99; var sh = ShoulderAt(h.Side); if ((Lad.Rb.worldCenterOfMass - sh).sqrMagnitude > 25) return false;
@@ -120,6 +120,7 @@ namespace WYUT
             if (Held == 0) { Climb = false; return; }
             if (Climb) { if (Grounded && !OnLadder && (In.Move.y < -.5f || In.Shuffle != 0 && In.Move.y < .1f || In.Extend == 0 && Vector3.Distance(Lad.Mid, setMid) > .9f || !Planted)) Climb = false; else if (!Grounded && !Planted && Lad.SinceTouch > .3f) Climb = false; }
             else if (!Grounded && Planted) { Climb = true; setMid = Lad.Mid; }
+            else if (Grounded && !OnLadder && Lad.Leaning > .22f && In.Move.y > .1f && In.Pitch > -30) { Climb = true; setMid = Lad.Mid; } // he put it up himself and never let go
         }
 
         // ------------------------------------------------------------------ legs

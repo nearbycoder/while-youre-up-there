@@ -33,6 +33,17 @@ namespace WYUT
             Say($"walk to {p:F1}"); I.Heave = run; while (Flat(p - D.Pos).magnitude > tol) { Turn(face ?? YawTo(p)); Tilt(pitch); var d = Flat(p - D.Pos); float slow = Mathf.Clamp(d.magnitude / .8f, .22f, 1); if (face == null && Mathf.Abs(Mathf.DeltaAngle(I.Yaw, YawTo(p))) > 40) I.Move = Vector2.zero; else Steer(d, run ? 1 : slow); if (Over(max, "did not arrive")) yield break; yield return null; }
             I.Move = Vector2.zero; I.Heave = false;
         }
+        public IEnumerator WaitFor(System.Func<bool> ok, string what = "the right moment", float max = 80, float pitch = 0, float? face = null) { Say("wait for " + what); I.Move = Vector2.zero; while (!ok()) { Tilt(pitch); if (face != null) Turn(face.Value); if (Over(max, "gave up waiting")) yield break; yield return null; } }
+        /// <summary>Walk to a spot on something that is moving, and stay on it.</summary>
+        public IEnumerator WalkOn(Mover m, Vector3 local, float tol = .2f, float pitch = 0, float max = 20, bool run = false, float? face = null) { Say($"walk on {m.Name} to {local:F1}"); I.Heave = run; while (true) { var p = m.Rb.position + m.Rb.rotation * local; var d = Flat(p - D.Pos); if (d.magnitude < tol) break; Turn(face ?? YawTo(p)); Tilt(pitch); Steer(d, run ? 1 : Mathf.Clamp(d.magnitude / .8f, .3f, 1)); if (Over(max, "did not arrive")) yield break; yield return null; } I.Move = Vector2.zero; I.Heave = false; }
+        /// <summary>Hold the ladder at an angle, facing a way.</summary>
+        public IEnumerator Face(float yaw, float pitch = 0, float max = 3) { Say("turn"); while (!Facing(yaw) || Mathf.Abs(I.Pitch - pitch) > 2) { Turn(yaw, 200); Tilt(pitch); I.Move = Vector2.zero; if (S.Time - limit > max) break; yield return null; } }
+        /// <summary>WalkOn for something that is only known once it has come.</summary>
+        public IEnumerator Board(System.Func<Mover> which, Vector3 local, float face) { yield return WalkOn(which(), local, .2f, 0, 6, false, face); }
+        public Vector3 D0 => D.Pos;
+        /// <summary>Along the arm of a crane, out or in: the end that is nearest us is either end, so the sign comes from where we stand.</summary>
+        public IEnumerator Ride(Mover m, float from) { var l = Quaternion.Inverse(m.Rb.rotation) * (D.Pos - m.Rb.position); float s = from > 0 ? Mathf.Sign(l.x) : Mathf.Abs(Mathf.DeltaAngle((m.Rb.rotation * Vector3.right).x >= 0 ? 0 : 180, 0)) < 90 ? 1 : -1; if (from > 0) { yield return WalkOn(m, new Vector3(s * 8.6f, 0, 0), .25f); yield return WalkOn(m, Vector3.zero, .15f); } else { yield return WalkOn(m, new Vector3(s * 4, 0, 0), .3f); yield return WalkOn(m, new Vector3(s * 9.4f, 0, 0), .3f); } }
+        public IEnumerator Call(System.Action f) { f(); yield break; }
         /// <summary>Go to the ladder and take it with both hands, then find the balance.</summary>
         public IEnumerator PickUp(float at = -1)
         {
@@ -76,16 +87,27 @@ namespace WYUT
             I.Shuffle = 0; I.Move = new Vector2(0, -.7f); double t = S.Time; while (S.Time < t + 1.4) { Tilt(12); yield return null; } I.Move = Vector2.zero; yield return Level(5);
         }
         /// <summary>Lay the ladder across a gap. from: the near lip, to: the far lip.</summary>
+        Vector3? Lip;
         public IEnumerator Bridge(Vector3 from, Vector3 to)
         {
+            Lip = from;
             // Like a drawbridge: feet at the lip, straight up, then let it fall away from you.
             var dir = Flat(to - from).normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, gap = Flat(to - from).magnitude; yield return WalkTo(Flat(from) - dir * 1.6f, .15f, false, null, 25); yield return GripAt(1.25f); Say("bridge: raise");
             while (true) { Turn(yaw, 160); Tilt(60, 90); if (Mathf.Abs(Mathf.DeltaAngle(I.Yaw, yaw)) < 1 && A.Up.y * D.End > .95f && A.Rb.angularVelocity.magnitude < .3f) break; if (Over(7, "could not raise it")) yield break; yield return null; }
-            yield return Extend(Mathf.Clamp(gap + 1.0f - Ladder.Section, 0, Ladder.MaxExt)); yield return GripAt(1.25f); yield return WalkTo(Flat(from) - dir * .85f, .08f, false, yaw, 60, 6); yield return Ground(); Say("bridge: let it fall");
-            while (true) { Tilt(-40, 75); I.Move = new Vector2(0, 0); if (S.Time - limit > .8f && A.SinceTouch < .05f && Mathf.Abs(A.Up.y) < .25f && A.Rb.angularVelocity.magnitude < .3f) break; if (S.Time - limit > 3.5f) break; yield return null; }
+            float back = Mathf.Clamp(Ladder.Section + Ladder.MaxExt - gap - .45f, .5f, 1.2f); yield return Extend(Mathf.Clamp(gap + back + .5f - Ladder.Section, 0, Ladder.MaxExt)); yield return GripAt(1.25f); yield return WalkTo(Flat(from) - dir * (back + .3f), .08f, false, yaw, 60, 6); yield return Ground(); Say("bridge: let it fall");
+            while (true) { Tilt(-40, 75); I.Move = new Vector2(0, 0); if (S.Time - limit > .6f && D.Held == 0) I.Left = I.Right = false; if (S.Time - limit > .8f && A.SinceTouch < .05f && Mathf.Abs(A.Up.y) < .25f && A.Rb.angularVelocity.magnitude < .3f) break; if (S.Time - limit > 3.5f) break; yield return null; }
             I.Left = I.Right = false; yield return Wait(.8f);
         }
-        public IEnumerator Cross(Vector3 to, float past = .8f) { var d = Flat(to - D.Pos).normalized; yield return WalkTo(to + d * past, .15f, false, null, -10, 14); if (Fail == null && D.Pos.y < to.y - .6f) Fail = $"fell off the bridge {D.Pos:F1}"; }
+public IEnumerator Cross(Vector3 to, float past = .8f)
+        {
+            var dir = Flat(to - D.Pos).normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; bool nearTip = Vector3.Dot(A.Tip - A.Foot, dir) < 0; Vector3 Near() => nearTip ? A.Tip : A.Foot; Vector3 Far() => nearTip ? A.Foot : A.Tip;
+            if (Lip != null && Vector3.Dot(Near() - Lip.Value, dir) > -.32f && Mathf.Abs(Near().y - D.Pos.y) < .5f)
+            {   // it slid forward: draw it back a little
+                yield return WalkTo(Flat(Near()) - dir * .45f, .1f, false, yaw, -45, 6); Say("draw it back"); while (D.Held < 2) { Turn(yaw); Tilt(-60); I.Left = I.Right = Facing(yaw); if (Over(3, "could not take the near end")) yield break; yield return null; }
+                float have = Vector3.Dot(Near() - Lip.Value, dir); while (Vector3.Dot(Near() - Lip.Value, dir) > have - .5f) { Tilt(-20); I.Move = new Vector2(0, -.6f); if (S.Time - limit > 4) break; yield return null; } I.Move = Vector2.zero; Tilt(-40); yield return Wait(.3f); I.Left = I.Right = false; yield return Wait(.6f);
+            }
+            var a = Flat(Near()); var b = Flat(Far()); yield return WalkTo(a - (b - a).normalized * .3f, .12f, false, null, -10, 6); yield return WalkTo(b - (b - a).normalized * .1f, .12f, false, null, -10, 12); yield return WalkTo(Flat(to) + dir * past, .15f, false, null, -10, 6); if (Fail == null && D.Pos.y < to.y - .6f) Fail = $"fell off the bridge {D.Pos:F1}";
+        }
         /// <summary>After crossing: take the near end and pull the bridge after us.</summary>
         public IEnumerator Retrieve(Vector3 lip, Vector3 dir)
         {
