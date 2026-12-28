@@ -16,7 +16,7 @@ public static class Bake
     class Raw { public string Node, Mat; public Vector3[] P, N; public uint[] D; public int[] I; public float[] A; public Vector3[] Wp; }
     static string Src => Path.GetFullPath(Application.dataPath + "/../../build/models"); static string Dst => Application.dataPath + "/Resources/Models/";
     /// <summary>Hanging things have no ground under them; these stand on it.</summary>
-    static readonly HashSet<string> Air_ = new() { "gondola", "chairlift", "hook", "dish", "bulb", "bulb_big", "phone", "doug", "gary", "pam", "ladder_base", "ladder_fly", "coaster", "letters", "window", "window_city", "crate", "torch", "shield", "lifering", "awning" }, Bare = new() { "letters" };
+    static readonly HashSet<string> Air_ = new() { "gondola", "chairlift", "hook", "dish", "bulb", "bulb_big", "phone", "doug", "gary", "pam", "ladder_base", "ladder_fly", "coaster", "letters", "window", "window_city", "crate", "torch", "shield", "lifering", "awning", "ship", "cornice", "snowball" }, Bare = new() { "letters" };
 
     public static void Models() { var n = Shot.Arg("-names"); foreach (var s in n != null ? n.Split(',') : Directory.GetFiles(Src, "*.bsm").Select(Path.GetFileNameWithoutExtension)) One(s); AssetDatabase.Refresh(); }
     static void One(string name)
@@ -29,6 +29,22 @@ public static class Bake
             p.P = keep.Select(v => P[v]).ToArray(); p.N = keep.Select(v => N[v]).ToArray(); p.D = keep.Select(v => D[v]).ToArray(); p.I = I.ToArray(); p.A = new float[p.P.Length]; parts.Add(p);
         }
         if (!Bare.Contains(name)) foreach (var g in parts.GroupBy(p => p.Node)) Shade(g.ToList(), !Air_.Contains(name));
+        Save(name, parts, t0); if (Far.TryGetValue(name, out float share)) Save(name + "_far", parts.Select(p => Less(p, share)).Where(p => p.I.Length > 0).ToList(), DateTime.Now);
+    }
+    /// <summary>These get a plainer copy of themselves for when they are far away, with about this share of the triangles.</summary>
+    static readonly Dictionary<string, float> Far = new() { ["car"] = .10f, ["wagon"] = .10f, ["pickup"] = .10f, ["van"] = .10f, ["bus"] = .08f, ["duck"] = .08f, ["coaster"] = .10f, ["streetlamp"] = .15f, ["crate"] = .10f, ["chairlift"] = .15f, ["gondola"] = .15f, ["ship"] = .15f, ["gnome"] = .1f, ["gargoyle"] = .1f };
+    /// <summary>Unity's own simplifier, one material at a time. Small print goes altogether.</summary>
+    static Raw Less(Raw p, float share)
+    {
+        var none = new Raw { Node = p.Node, Mat = p.Mat, P = new Vector3[0], N = new Vector3[0], D = new uint[0], A = new float[0], I = new int[0] }; if (p.I.Length == 0) return none; var bb = new Bounds(p.P[0], Vector3.zero); foreach (var v in p.P) bb.Encapsulate(v); int tris = p.I.Length / 3; if (bb.size.magnitude < .10f || tris > 60 && bb.size.y < .14f && bb.size.magnitude < .9f && p.Mat is "black" or "white" or "cream") return none; if (tris < 40) return p;
+        // corners that share a place are joined first, or nothing could be folded away; the paint goes with the first of them
+        var map = new Dictionary<Vector3Int, int>(); var keep = new List<int>(); var to = new int[p.P.Length]; for (int i = 0; i < p.P.Length; i++) { var k = Vector3Int.RoundToInt(p.P[i] * 2000); if (!map.TryGetValue(k, out int w)) { map[k] = w = keep.Count; keep.Add(i); } to[i] = w; }
+        var P = keep.Select(i => p.P[i]).ToArray(); var I = new List<int>(); for (int i = 0; i < p.I.Length; i += 3) { int a = to[p.I[i]], b = to[p.I[i + 1]], c = to[p.I[i + 2]]; if (a != b && b != c && a != c) { I.Add(a); I.Add(b); I.Add(c); } }
+        var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = P, triangles = I.ToArray() }; m.RecalculateNormals(); MeshLodUtility.GenerateMeshLods(m, 8); int[] best = I.ToArray(); if (m.lodCount > 1) { for (int l = 0; l < m.lodCount; l++) { var r = m.GetLod(0, l); var q = new int[r.indexCount]; using var md = Mesh.AcquireReadOnlyMeshData(m); var ib = md[0].GetIndexData<uint>(); for (int i = 0; i < q.Length; i++) q[i] = (int)ib[(int)r.indexStart + i]; best = q; if (q.Length / 3 <= Mathf.Max(24, tris * share)) break; } }
+        var used = best.Distinct().ToList(); var at = new Dictionary<int, int>(); for (int i = 0; i < used.Count; i++) at[used[i]] = i; var f = new Mesh { vertices = used.Select(i => P[i]).ToArray(), triangles = best.Select(i => at[i]).ToArray() }; f.RecalculateNormals(); var o = new Raw { Node = p.Node, Mat = p.Mat, P = f.vertices, N = f.normals, I = f.triangles, D = used.Select(i => p.D[keep[i]]).ToArray(), A = used.Select(i => p.A[keep[i]]).ToArray() }; UnityEngine.Object.DestroyImmediate(m); UnityEngine.Object.DestroyImmediate(f); return o;
+    }
+    static void Save(string name, List<Raw> parts, DateTime t0)
+    {
         using var w2 = new BinaryWriter(File.Create(Dst + name + ".bytes")); void Str(string s) { var q = System.Text.Encoding.ASCII.GetBytes(s); w2.Write(q.Length); w2.Write(q); } Str("BSM3"); w2.Write(parts.Count); int tris = 0;
         foreach (var p in parts)
         {

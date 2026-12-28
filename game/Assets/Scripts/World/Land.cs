@@ -46,7 +46,7 @@ namespace WYUT
             for (int i = 0; i < 900; i++)
             {
                 float x = R(-190, 190), z = R(-104, 330); if (Mathf.Abs(x) < 52 && z < 306) continue; float y = Ground(x, z); if (y < 2.2f || y > 150) continue; float sl = Mathf.Abs(Ground(x + 2, z) - Ground(x - 2, z)) + Mathf.Abs(Ground(x, z + 2) - Ground(x, z - 2)); if (sl > 3.4f) { if (sl > 7 && i % 3 == 0) G.Model("rock" + i % 3, E(x, y, z), Quaternion.Euler(R(-20, 20), R(0, 360), R(-20, 20)), Vector3.one * R(1.4f, 4)); continue; }
-                bool pine = y > 45 || Rng.NextDouble() < .35; G.Model(y > 118 ? "pine_snow" : pine ? "pine" : "oak_far", E(x, y - .1f, z), R(0, 360), R(.9f, 1.9f));
+                bool pine = y > 45 || Rng.NextDouble() < .35; G.Model(y > 118 ? "pine_snow_far" : pine ? "pine_far" : "oak_far", E(x, y - .1f, z), R(0, 360), R(.9f, 1.9f));
             }
         }
     }

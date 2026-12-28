@@ -18,7 +18,9 @@ Shader "WYUT/Clouds"
             float Lump(float2 u, float f) { float t = _Time.y*.0009; return One(u*.0031+t, f*.0031)*.62+One(u*.0102-t*1.7, f*.0102)*.28+SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, u*.034+t*3, max(log2(max(f*.034, 1e-4))+.6, 0)).g*.10; }
             half4 frag(V i) : SV_Target
             {
-                float h = i.c.r+(frac(52.98*frac(dot(i.cs.xy, float2(.0671, .00584))))-.5)*.085, f = max(fwidth(i.ws.x), fwidth(i.ws.z))*512, k = Lump(i.ws.xz, f), top = smoothstep(.36, .70, k); float a = smoothstep(h*.92-.03, h*.92+.25, top)*(h < .12 ? h/.12 : 1); float k2 = Lump(i.ws.xz+_SunDir.xz*26, f); float lit = saturate((k-k2)*5+.42+h*.5);
+                // Between two sheets there is nothing, and at a flat angle the gaps show as stripes. So every pixel looks a little above or below its sheet, further along its own line of sight.
+                float3 e = i.ws-_WorldSpaceCameraPos; float j = frac(52.9829*frac(dot(floor(i.cs.xy), float2(.06711056, .00583715))))-.5; float2 step_ = e.xz/max(abs(e.y), 1)*2.36; step_ *= min(1, 60/max(length(step_), 1e-3)); float2 at = i.ws.xz+step_*j*(e.y > 0 ? 1 : -1);
+                float h = i.c.r+j*.0909, f = max(fwidth(i.ws.x), fwidth(i.ws.z))*512, k = Lump(at, f), top = smoothstep(.36, .70, k); float a = smoothstep(h*.92-.03, h*.92+.32, top)*(h < .12 ? h/.12 : 1); float k2 = Lump(at+_SunDir.xz*26, f); float lit = saturate((k-k2)*5+.42+h*.5);
                 float3 c = lerp(_CloudDark.rgb, _CloudCol.rgb, lit); float3 v = i.ws-_WorldSpaceCameraPos; float d = length(v); c += _Glow.rgb*pow(saturate(dot(v/d, _SunDir.xyz)), 6)*.8; a *= i.c.a*smoothstep(5, 34, d)*.62; return half4(Haze(c, i.ws), a);
             }
             ENDHLSL

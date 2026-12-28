@@ -15,10 +15,10 @@ Shader "WYUT/Sky"
             V vert(float4 p : POSITION) { V o; o.cs = TransformObjectToHClip(p.xyz); o.d = p.xyz; return o; }
             float Hash(float3 p) { p = frac(p*.1031); p += dot(p, p.zyx+31.32); return frac((p.x+p.y)*p.z); }
             // Four looks blended with a curve that has no corners, because at this size the texels would show.
-            float Cub(float2 u) { u = u*512-.5; float2 i = floor(u), f = u-i, g = 1-f; float2 w0 = g*g*g/6, w1 = (4-6*f*f+3*f*f*f)/6, w3 = f*f*f/6, w2 = 1-w0-w1-w3, a = w0+w1, b = w2+w3, p = (i-.5+w1/a)/512, q = (i+1.5+w3/b)/512; return a.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, p.y), 0).r+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, p.y), 0).r)+b.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, q.y), 0).r+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, q.y), 0).r); }
-            // Towards the horizon a pixel covers more and more cloud: read a coarser copy there, or it turns into combed hair.
-            float Oct(float2 u, float f) { float l = log2(max(f, 1e-4))+.6; float far = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, u, max(l, 0)).r; return l > .5 ? far : lerp(Cub(u), far, saturate(l*2)); }
-            float Fbm(float2 u, float f) { float t = _Time.y*.0016; float a = Oct(u+t, f), b = Oct(u*2.7-t*1.4, f*2.7), c = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, u*7.3+t*2, max(log2(max(f*7.3, 1e-4))+.6, 0)).g; return a*.56+b*.28+c*.16; }
+            float2 Cub(float2 u) { u = u*512-.5; float2 i = floor(u), f = u-i, g = 1-f; float2 w0 = g*g*g/6, w1 = (4-6*f*f+3*f*f*f)/6, w3 = f*f*f/6, w2 = 1-w0-w1-w3, a = w0+w1, b = w2+w3, p = (i-.5+w1/a)/512, q = (i+1.5+w3/b)/512; return a.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, p.y), 0).rg+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, p.y), 0).rg)+b.y*(a.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(p.x, q.y), 0).rg+b.x*SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(q.x, q.y), 0).rg); }
+            // Towards the horizon a pixel covers more and more cloud. An octave too fine to draw there fades into its own average; a coarser copy of the picture would show as combed hair.
+            // Every octave lies at its own angle: the noise is woven on a grid, and seen this flat its threads line up into rows.
+            float Fbm(float2 u, float f) { float t = _Time.y*.0016; float2 v = float2(u.x*.80-u.y*.60, u.x*.60+u.y*.80), w = float2(u.x*.31+u.y*.95, -u.x*.95+u.y*.31); float a = Cub(v+t).r, b = lerp(Cub(w*2.7-t*1.4).r, .5, smoothstep(.7, 2.2, f*2.7)), c = lerp(Cub((v+w)*5.2+t*2).g, .5, smoothstep(.25, 1.0, f*7.3)); return a*.56+b*.28+c*.16; }
             half4 frag(V i) : SV_Target
             {
                 float3 d = normalize(i.d); float3 c = SkyBase(d); float s = saturate(dot(d, _SunDir.xyz));
