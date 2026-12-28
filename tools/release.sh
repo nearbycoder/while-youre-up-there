@@ -26,7 +26,7 @@ TXT
 # The same folder for everybody: the game, how to start it, the licences. Debug symbols are for us, not for players.
 stage() {
   S="$DIST/stage/$1/$T"; mkdir -p "$S"; rsync -a --delete --exclude '*DoNotShip*' --exclude '*BackUpThisFolder*' --exclude '.DS_Store' "$B/$1/" "$S/"; cp "$ROOT/LICENSE" "$S/LICENSE.txt"
-  for f in "$ROOT"/game/Assets/Fonts/*{OFL,LICENSE}.txt; do cat "$f"; printf '\n\n'; done > "$S/FONT-LICENSES.txt"; readme "$2" "$3" > "$S/README.txt"; [ "$1" != windows ] || perl -pi -e 's/\n/\r\n/' "$S"/*.txt
+  for f in "$ROOT"/game/Assets/Fonts/*{OFL,LICENSE}.txt; do cat "$f"; printf '\n\n'; done > "$S/FONT-LICENSES.txt"; readme "$2" "$3" > "$S/README.txt"; python3 "$ROOT/tools/scrub.py" "$S" "$HOME/"; [ "$1" != windows ] || perl -pi -e 's/\n/\r\n/' "$S"/*.txt
 }
 done_zip() { mv -f "$DIST/$1.new" "$DIST/$1"; ls -la "$DIST/$1" | awk '{printf "%.0f MB  %s\n", $5/1e6, $9}'; }
 
