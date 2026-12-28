@@ -29,7 +29,10 @@ namespace WYUT
         }
         readonly Label warnCall; int sw, sh; float ts;
         RenderTexture film; public void Film(RenderTexture t) { film = t; panel.targetTexture = t; panel.clearColor = true; panel.colorClearValue = Color.clear; }
-        void Scale() { int cw = film ? film.width : Screen.width, c_ = film ? film.height : Screen.height; if (sw == cw && sh == c_ && ts == Prefs.I.TextSize) return; sw = cw; sh = c_; ts = Prefs.I.TextSize; scale = Mathf.Min(Mathf.Min(sh / 1080f, sw / 1640f) * (Application.isMobilePlatform || G.Keys.Now == Keys.Dev.Touch ? 1.12f : 1), sw / 1860f); scale = Mathf.Max(scale, .3f); panel.scale = scale; W = sw / scale; H = sh / scale; }
+        void Scale() { int cw = film ? film.width : Screen.width, c_ = film ? film.height : Screen.height; if (sw == cw && sh == c_ && ts == Prefs.I.TextSize) return; sw = cw; sh = c_; ts = Prefs.I.TextSize; scale = Mathf.Min(Mathf.Min(sh / 1080f, sw / 1640f) * (Application.isMobilePlatform || G.Keys.Now == Keys.Dev.Touch ? 1.12f : 1), sw / 1860f); scale = Mathf.Max(scale, .3f); panel.scale = scale; W = sw / scale; H = sh / scale;
+            // "Text size" is for what has to be read while hanging on: words spoken, hints, notes
+            who.style.fontSize = 28 * ts; said.style.fontSize = 42 * ts; note.style.fontSize = 36 * ts; warn.style.fontSize = 34 * ts; height.style.fontSize = 36 * ts; void Big(VisualElement e, float x, float y) { e.style.transformOrigin = new TransformOrigin(Length.Percent(x), Length.Percent(y)); e.style.scale = new Scale(new Vector2(ts, ts)); }
+            Big(tips, 0, 100); Big(sticky, 0, 0); Big(board, 0, 0); Big(heck, 50, 0); }
         Vector2 P(Vector3 s) => new(s.x / scale, H - s.y / scale);
 
         // ------------------------------------------------------------------ things other people call

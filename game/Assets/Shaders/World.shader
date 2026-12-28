@@ -37,14 +37,14 @@ Shader "WYUT/World"
             half D(half nh, half r) { half a = r*r, d = (nh*a-nh)*nh+1; return a/(d*d+1e-4); }
             half4 frag(V i) : SV_Target
             {
-                int L = LAYER(i.mat); half3 n = normalize(i.n), on = normalize(i.on); half3 alb = i.col.rgb; half smooth = i.mat.z, metal = i.mat.w, ao = 1, strength = i.mat.y; float3 dx = ddx(i.os), dy = ddy(i.os); half trans = 0; half3 through = 0; float3 view = normalize(_WorldSpaceCameraPos-i.ws);
+                float L = floor(i.mat.x*255+.5); /* a float on purpose: WebGL keeps small whole numbers in float registers, where some drivers round them to nought */ half3 n = normalize(i.n), on = normalize(i.on); i.col = max(i.col, 0); half3 alb = i.col.rgb; half smooth = i.mat.z, metal = i.mat.w, ao = 1, strength = i.mat.y; float3 dx = ddx(i.os), dy = ddy(i.os); half trans = 0; half3 through = 0; float3 view = normalize(_WorldSpaceCameraPos-i.ws);
                 bool land = L == 20; float big = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.013, 0).r, mid = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, i.ws.xz*.11+i.ws.y*.07, 0).g; half green = 0;
-                if (land) { green = smoothstep(.70, .80, on.y+(mid-.5)*.25)*(1-smoothstep(82, 118, i.ws.y+big*40)); L = green > .5 ? 1 : 10; alb = green > .5 ? lerp(half3(.115, .165, .035), half3(.20, .205, .05), big) : lerp(half3(.20, .165, .13), half3(.29, .255, .215), big); float beach = 1-smoothstep(1.0, 1.75, i.ws.y+(mid-.5)*.5); if (beach > .5) { L = 13; alb = half3(.56, .44, .27); } strength = 1; smooth = .1; metal = 0; }
+                if (land) { green = smoothstep(.70, .80, on.y+(mid-.5)*.25)*(1-smoothstep(82, 118, i.ws.y+big*40)); L = green > .5 ? 1.0 : 10.0; alb = green > .5 ? lerp(half3(.115, .165, .035), half3(.20, .205, .05), big) : lerp(half3(.20, .165, .13), half3(.29, .255, .215), big); float beach = 1-smoothstep(1.0, 1.75, i.ws.y+(mid-.5)*.5); if (beach > .5) { L = 13; alb = half3(.56, .44, .27); } strength = 1; smooth = .1; metal = 0; }
                 if (land && L == 10) { half2 st = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(i.ws.x*.004+i.ws.z*.004, i.ws.y*.045+big*.25), 0).rg; half lump = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, float2(i.ws.x+i.ws.z*.8, i.ws.y*1.3)*.021, 0).r; alb *= (.62+.75*st.r)*(.70+.62*lump); alb = lerp(alb, alb*half3(1.12, .95, .80), st.g); }
                 half snow = 0; if (_Snow > .5) { snow = smoothstep(112, 142, i.ws.y+(big-.5)*34)*smoothstep(.42, .72, on.y+(mid-.5)*.5+smoothstep(150, 200, i.ws.y)*.14); if (land) snow = max(snow, smoothstep(.35, .62, on.y+(mid-.5)*.3)*smoothstep(132, 170, i.ws.y)); if (snow > .5) { through = half3(.16, .30, .46); L = 11; alb = half3(.80, .84, .92); strength = .8; smooth = .30; metal = 0; } }
                 if (L >= 1 && L <= 16)
                 {
-                    half4 a, b; half3 bn; int k = L-1; Tri(i.os, on, k, TILE[k], dx, dy, a, b, bn); 
+                    half4 a, b; half3 bn; int k = (int)(L-.5); Tri(i.os, on, k, TILE[k], dx, dy, a, b, bn); 
                     #ifndef _LITE
                     [branch] if (k == 11 || k == 9) { half4 a2, b2; half3 n2; Tri(i.os+float3(7.3, 2.1, 5.7), on, k, TILE[k]*1.73, dx, dy, a2, b2, n2); half q = smoothstep(.42, .58, SAMPLE_TEXTURE2D_LOD(_Noise, sampler_Noise, (i.ws.xz+i.ws.yy*.8)*.047, 0).r); a = lerp(a, a2, q); b = lerp(b, b2, q); bn = lerp(bn, n2, q); }
                     #endif
@@ -83,7 +83,7 @@ Shader "WYUT/World"
                 // light from the sky, from the haze at the sides and bounced off the ground
                 half3 amb = lerp(_Horizon.rgb*.62+_Glow.rgb*.10*saturate(dot(n.xz, _SunDir.xz)*.5+.5), _Zenith.rgb*1.05+_Horizon.rgb*.22, saturate(n.y)); amb = lerp(amb, _Ground.rgb*.75+_SunCol.rgb*.055, saturate(-n.y)); c += dif*amb*occ;
                 float3 r = reflect(-view, n); half3 env = lerp(SkyBase(r), amb, saturate(rough*1.4)); half fr = Pow4(1-nv)*(1-rough*.8); c += env*(f0+(1-f0)*fr*.6)*occ*lerp(.5, 1, smooth);
-                if (_Rim > 0) { half e = pow(1-nv, 3); half3 lit = _SunCol.rgb*(.25+.75*sh)*saturate(dot(n, _SunDir.xyz)*.6+.5)*.42+_Horizon.rgb*.30; c += _Rim*e*lit*(.35+.65*sqrt(alb))*occ; }
+                if (_Rim > 0) { half e = pow(1-nv, 3); half3 lit = _SunCol.rgb*(.25+.75*sh)*saturate(dot(n, _SunDir.xyz)*.6+.5)*.42+_Horizon.rgb*.30; c += _Rim*e*lit*(.35+.65*sqrt(max(alb, 1e-4)))*occ; }
                 c += dif*Caustic(i.ws, on, nl)*sun*occ; if (i.ws.y < _WetY.z) c = lerp(half3(.012, .075, .085)*(_SunCol.rgb*.3+_Zenith.rgb*.8), c, exp(i.ws.y*half3(1.1, .62, .55))); // the sea swallows what is deep in it
                 float3 tb = _Bulb.xyz-i.ws; float bd = length(tb); c += alb*_BulbCol.rgb*saturate(dot(n, tb/bd)*.7+.3)*Lamp(bd);
                 c += i.col.rgb*i.col.a*i.col.a*14*_Boost; c = lerp(c, _Flash.rgb, _Flash.a); return half4(Haze(c, i.ws), 1);
