@@ -132,7 +132,7 @@ namespace WYUT
             }
             if (Film == 3)
             {
-                float t = FilmT; if (t < .05f) { filmA = E.position; filmQ = E.rotation; } if (Folk.Ringing && Folk.RingFor > 2.5f) Folk.Accept(); float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 12)); var to = new Vector3(-9, Mathf.Lerp(3.4f, 9, k), Mathf.Lerp(-62, -84, k)); E.position = Vector3.Lerp(filmA, to, Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 3))); E.rotation = Quaternion.Slerp(filmQ, Quaternion.Euler(Mathf.Lerp(-2, -17, k), 5, 0), Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 3))); if (t > 9.5f && Now == Mode.Film && Director == null) { Now = Mode.Credits; Free(true); Ui.Open("credits"); if (Folk.Gary.On) Folk.Say("gary_end_0", false, 4); }
+                float t = FilmT; if (t < .05f) { filmA = E.position; filmQ = E.rotation; } if (Folk.Ringing && Folk.RingFor > 2.5f) Folk.Accept(); float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 12)); var to = new Vector3(Mathf.Lerp(-9, -1.5f, k), Mathf.Lerp(3.4f, 9, k), Mathf.Lerp(-61, -84, k)); E.position = Vector3.Lerp(filmA, to, Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 3))); E.rotation = Quaternion.Slerp(filmQ, Quaternion.Euler(Mathf.Lerp(-2, -17, k), Mathf.Lerp(5, -2, k), 0), Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 3))); if (t > 9.5f && Now == Mode.Film && Director == null) { Now = Mode.Credits; Free(true); Ui.Open("credits"); if (Folk.Gary.On) Folk.Say("gary_end_0", false, 4); }
             }
         }
         bool ringed;

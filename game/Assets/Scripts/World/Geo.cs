@@ -74,11 +74,14 @@ namespace WYUT
     /// </summary>
     public class Geo
     {
-        public readonly Transform Root; public readonly bool Show, Static; readonly Dictionary<long, Buf> cells = new(); Transform cols; public int Layer; const float Cell = 40; public Matrix4x4 X = Matrix4x4.identity; public static int Boxes;
+        public readonly Transform Root; public readonly bool Show, Static; readonly Dictionary<long, Buf> cells = new(), fine = new(), plain = new(); Transform cols; public int Layer; const float Cell = 40; public Matrix4x4 X = Matrix4x4.identity; public static int Boxes;
         /// <summary>Small things that stop being drawn from far away.</summary>
         public bool Small;
         /// <summary>The pictures go under root, the colliders under solid (or root as well).</summary>
         public Geo(Transform root, bool show, bool isStatic, int layer = Lay.World, Transform solid = null) { Root = root; Show = show; Static = isStatic; Layer = layer; cols = solid ? solid : root; }
+        /// <summary>Models with a plainer copy of themselves that stand still are gathered twice: as they are, and for the far side of the valley. These two are swapped a block at a time.</summary>
+        static readonly HashSet<string> pair = new() { "window", "window_city", "door", "bench", "fence", "bush", "hedge", "awning", "hvac", "rock0", "rock1", "rock2", "barrel", "cornice", "dish", "shield", "torch", "bin", "vent", "pallet", "hydrant", "cone", "snowman", "grill", "mailbox", "lifering", "bollard", "lights", "flamingo" }; static readonly HashSet<string> tiny = new() { "flowers", "tuft" };
+        Buf In(Dictionary<long, Buf> d, Vector3 p) { p = X.MultiplyPoint3x4(p); const float C = 20; long k = ((long)Mathf.FloorToInt(p.x / C) + 500) * 4000000 + ((long)Mathf.FloorToInt(p.y / C) + 500) * 2000 + Mathf.FloorToInt(p.z / C) + 500; if (!d.TryGetValue(k, out var b)) d[k] = b = new Buf(); return b; }
         Buf At(Vector3 p) { p = X.MultiplyPoint3x4(p); long k = Static ? ((long)Mathf.FloorToInt(p.x / Cell) + 500) * 4000000 + ((long)Mathf.FloorToInt(p.y / Cell) + 500) * 2000 * 2 + (Mathf.FloorToInt(p.z / Cell) + 500) * 2 + (Small ? 1 : 0) : Small ? 1 : 0; if (!cells.TryGetValue(k, out var b)) cells[k] = b = new Buf(); return b; }
         public Buf Raw(Vector3 p) => At(p);
         static readonly Vector3[] Ax = { Vector3.right, Vector3.up, Vector3.forward };
@@ -116,6 +119,16 @@ namespace WYUT
             Beam(a, b, w, h, m, true, "metal", false); if (!Show) return; var d = b - a; float L = d.magnitude; var q = Quaternion.LookRotation(d, Mathf.Abs(d.normalized.y) > .99f ? Vector3.forward : Vector3.up); Vector3 At_(float x, float y, float t) => a + q * new Vector3(x * (w - bar) / 2, y * (h - bar) / 2, t); int n = Mathf.Max(2, Mathf.RoundToInt(L / Mathf.Max(w, h) / 1.1f)); foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) Beam(At_(x, y, 0), At_(x, y, L), bar, bar, m, false);
             for (int i = 0; i < n; i++) { float t0 = L * i / n, t1 = L * (i + 1) / n; int s = i % 2 * 2 - 1; foreach (int e in new[] { -1, 1 }) { Beam(At_(e, -s, t0), At_(e, s, t1), bar * .6f, bar * .6f, m, false); Beam(At_(-s, e, t0), At_(s, e, t1), bar * .6f, bar * .6f, m, false); } } foreach (float t in new[] { bar / 2, L - bar / 2 }) { foreach (int e in new[] { -1, 1 }) { Beam(At_(-1, e, t), At_(1, e, t), bar, bar, m, false); Beam(At_(e, -1, t), At_(e, 1, t), bar, bar, m, false); } }
         }
+        void Pairs(Material m, bool shadows)
+        {
+            foreach (var (k, b) in fine)
+            {
+                var g = new GameObject("fine") { layer = Layer }; g.transform.SetParent(Root, false); Renderer One(Buf u) { if (u == null || u.NT == 0) return null; var o = new GameObject("detail") { layer = Layer }; o.transform.SetParent(g.transform, false); o.AddComponent<MeshFilter>().sharedMesh = u.Make("detail"); var r = o.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; return r; }
+                var near = One(b); var far = One(plain.TryGetValue(k, out var pb) ? pb : null); if (!near) continue; var lod = g.AddComponent<LODGroup>(); var c = near.bounds; lod.localReferencePoint = c.center; lod.size = 20; // about forty-five metres, whatever is in the block
+                lod.SetLODs(far ? new[] { new LOD(.35f, new[] { near }), new LOD(.004f, new[] { far }) } : new[] { new LOD(.30f, new[] { near }) });
+            }
+            fine.Clear(); plain.Clear();
+        }
         /// <summary>One flat triangle or quad, seen from the side its corners turn clockwise on.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Mat m, bool both = false) { if (!Show) return; var bf = At((a + c) / 2); var n = X.MultiplyVector(Vector3.Cross(b - a, c - a).normalized); int o = bf.NV; bf.Add(X.MultiplyPoint3x4(a), n, m); bf.Add(X.MultiplyPoint3x4(b), n, m); bf.Add(X.MultiplyPoint3x4(c), n, m); bf.Add(X.MultiplyPoint3x4(d), n, m); bf.Tri(o, o + 1, o + 2); bf.Tri(o, o + 2, o + 3); if (both) Quad(d, c, b, a, m); }
         /// <summary>A solid from a flat outline (clockwise from above), pushed up from y0 to y1. Roof gables, rocks, slabs that are not square.</summary>
@@ -138,7 +151,7 @@ namespace WYUT
         public void Model(string name, Vector3 p, Quaternion q, Vector3 scale, uint paint = 0, bool solid = false, string node = null, Func<Vector3, string, Mat, Mat> dye = null)
         {
             if (node == null && dye == null && twins.Contains(name)) { Lod(name, p, q, scale, scale.x < .4f ? .9f : name == "ship" ? .5f : .16f, null, paint, solid); return; }
-            if (Show) Kit.Pour(At(p), name, node, X * Matrix4x4.TRS(p, q, scale), paint, dye); if (solid) Hull(name, p, q, scale, node);
+            if (Show) { var mx = X * Matrix4x4.TRS(p, q, scale); if (Static && node == null && dye == null && (pair.Contains(name) || tiny.Contains(name))) { Kit.Pour(In(fine, p), name, null, mx, paint); if (!tiny.Contains(name)) Kit.Pour(In(plain, p), name + "_far", null, mx, paint); } else Kit.Pour(At(p), name, node, mx, paint, dye); } if (solid) Hull(name, p, q, scale, node);
         }
         /// <summary>Models that come with a plainer copy of themselves.</summary>
         static readonly HashSet<string> twins = new() { "car", "wagon", "pickup", "van", "bus", "duck", "coaster", "streetlamp", "crate", "chairlift", "gondola", "ship", "gnome", "gargoyle" }; readonly List<MeshRenderer> late = new();
@@ -158,7 +171,7 @@ namespace WYUT
         public float Text(string s, Vector3 p, Quaternion q, float h, Mat m, float deep = .5f) { if (!Show) return 0; return Kit.Write(At(p), s, X * Matrix4x4.TRS(p, q, new Vector3(h, h, h * deep)), m) * h; }
         public void Finish(Material m, bool shadows = true)
         {
-            foreach (var r in late) r.sharedMaterial = m; late.Clear(); if (!Show) return; foreach (var (k, b) in cells) { if (b.NT == 0) continue; var g = new GameObject(Static ? "block" : "shape") { layer = Layer }; g.transform.SetParent(Root, false); g.AddComponent<MeshFilter>().sharedMesh = b.Make("geo"); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; bool small = (k & 1) == 1; if (small) { var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.16f, new Renderer[] { r }) }); lod.RecalculateBounds(); } } cells.Clear();
+            foreach (var r in late) r.sharedMaterial = m; late.Clear(); if (!Show) return; Pairs(m, shadows); foreach (var (k, b) in cells) { if (b.NT == 0) continue; var g = new GameObject(Static ? "block" : "shape") { layer = Layer }; g.transform.SetParent(Root, false); g.AddComponent<MeshFilter>().sharedMesh = b.Make("geo"); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; bool small = (k & 1) == 1; if (small) { var lod = g.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.16f, new Renderer[] { r }) }); lod.RecalculateBounds(); } } cells.Clear();
         }
     }
 }

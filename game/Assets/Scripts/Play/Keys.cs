@@ -33,25 +33,27 @@ namespace WYUT
     /// <summary>The touch controls: where they are, who is touching them. The HUD draws them from this.</summary>
     public class Thumbs
     {
+        /// <summary>The size of the picture when a test draws one without a screen.</summary>
+        public static Vector2Int Test; static float Wide => Test.x > 0 ? Test.x : Screen.width; static float High => Test.x > 0 ? Test.y : Screen.height;
         public class Spot { public string Id; public Vector2 At; public float R; public bool Down, Hide; public int Finger = -1; }
         public readonly Spot[] Spots = { new() { Id = "L" }, new() { Id = "R" }, new() { Id = "jump" }, new() { Id = "heave" }, new() { Id = "out" }, new() { Id = "in" }, new() { Id = "up" }, new() { Id = "down" }, new() { Id = "pause" }, new() { Id = "peek" }, new() { Id = "back", Hide = true } };
         public Vector2 Move, Look, Stick, Nub; public bool L, R, Jump, Heave, PauseHit, Answer, Decline, Peek, Back; public float Extend, Shuffle; int stick = -1, look = -1; public bool Moving => stick >= 0;
         /// <summary>Sizes come from the short side of the screen; positions from the corners, inside the notch.</summary>
         public void Layout()
         {
-            float h = Mathf.Min(Screen.height, Screen.width * .62f), u = h / 100; var s = Screen.safeArea; Vector2 br = new(s.xMax, s.yMin), bl = new(s.xMin, s.yMin); void P(int i, Vector2 at, float r) { Spots[i].At = at; Spots[i].R = r * u; }
+            float h = Mathf.Min(High, Wide * .62f), u = h / 100; var s = Test.x > 0 ? new Rect(0, 0, Test.x, Test.y) : Screen.safeArea; Vector2 br = new(s.xMax, s.yMin), bl = new(s.xMin, s.yMin); void P(int i, Vector2 at, float r) { Spots[i].At = at; Spots[i].R = r * u; }
             P(0, br + new Vector2(-46, 17) * u, 11.5f); P(1, br + new Vector2(-19, 17) * u, 11.5f); P(2, br + new Vector2(-11, 41) * u, 8); P(3, bl + new Vector2(13, 47) * u, 7.5f); P(4, br + new Vector2(-29, 41) * u, 7); P(5, br + new Vector2(-45, 41) * u, 7); P(6, br + new Vector2(-29, 57) * u, 6); P(7, br + new Vector2(-43, 57) * u, 6); P(8, new Vector2(s.xMax - 9 * u, s.yMax - 9 * u), 6); P(9, br + new Vector2(-11, 58) * u, 6); P(10, bl + new Vector2(33, 52) * u, 7.5f); Stick = bl + new Vector2(23, 23) * u; StickR = 15 * u;
         }
         public float StickR;
         public void Frame(Touchscreen t)
         {
-            Layout(); Look = Vector2.zero; if (t == null) return; foreach (var s in Spots) s.Down = false; bool st = false, lk = false;
+            Layout(); Look = Vector2.zero; if (t == null) { Nub = Stick; return; } foreach (var s in Spots) s.Down = false; bool st = false, lk = false;
             foreach (var q in t.touches)
             {
                 int id = q.touchId.ReadValue(); bool on = q.press.isPressed; if (id == 0 || !on && !q.press.wasReleasedThisFrame) continue; var p = q.position.ReadValue();
-                if (q.press.wasPressedThisFrame) { Spot hit = null; float best = 1.18f; foreach (var s in Spots) { if (s.Hide) continue; float d = (p - s.At).magnitude / s.R; if (d < best) { best = d; hit = s; } } if (hit != null) { hit.Finger = id; if (hit.Id == "L") L = !L; if (hit.Id == "R") R = !R; if (hit.Id == "pause") PauseHit = true; } else if (p.x < Screen.width * .42f && stick < 0) { stick = id; Nub = p; } else if (look < 0) look = id; }
+                if (q.press.wasPressedThisFrame) { Spot hit = null; float best = 1.18f; foreach (var s in Spots) { if (s.Hide) continue; float d = (p - s.At).magnitude / s.R; if (d < best) { best = d; hit = s; } } if (hit != null) { hit.Finger = id; if (hit.Id == "L") L = !L; if (hit.Id == "R") R = !R; if (hit.Id == "pause") PauseHit = true; } else if (p.x < Wide * .42f && stick < 0) { stick = id; Nub = p; } else if (look < 0) look = id; }
                 if (!on) { foreach (var s in Spots) if (s.Finger == id) s.Finger = -1; if (stick == id) stick = -1; if (look == id) look = -1; continue; }
-                foreach (var s in Spots) if (s.Finger == id) s.Down = true; if (id == stick) { st = true; Nub = p; } if (id == look || Array(Spots, id)) { lk = true; Look += q.delta.ReadValue() * (1080f / Mathf.Max(1, Screen.height)); }
+                foreach (var s in Spots) if (s.Finger == id) s.Down = true; if (id == stick) { st = true; Nub = p; } if (id == look || Array(Spots, id)) { lk = true; Look += q.delta.ReadValue() * (1080f / Mathf.Max(1, High)); }
             }
             if (!st) { stick = -1; Move = Vector2.zero; Nub = Stick; } else { var d = Nub - Stick; float m = d.magnitude / StickR; Move = m < .12f ? Vector2.zero : d.normalized * Mathf.Clamp01(m); if (m > 1) Nub = Stick + d.normalized * StickR; } if (!lk) look = -1; bool D(int i) => Spots[i].Down; Jump = D(2); Heave = D(3); Extend = (D(4) ? 1 : 0) - (D(5) ? 1 : 0); Shuffle = (D(6) ? 1 : 0) - (D(7) ? 1 : 0); Peek = D(9); Back = D(10) && !Spots[10].Hide;
         }

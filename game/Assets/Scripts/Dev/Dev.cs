@@ -24,7 +24,7 @@ namespace WYUT
         }
         IEnumerator Run_()
         {
-            if (Arg("-trace") != null) G.S.Dad.On += (e, v) => { if (e != "grab") Say($"  {G.R.Time:0.00} {e} {v:0}"); }; G.Title(); foreach (var raw in Arg("-do").Split(';'))
+            if (Arg("-trace") != null) G.S.Dad.On += (e, v) => { if (e != "grab") Say($"  {G.R.Time:0.00} {e} {v:0}"); }; Thumbs.Test = new Vector2Int(w, h); G.Title(); foreach (var raw in Arg("-do").Split(';'))
             {
                 var a = raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries); if (a.Length == 0) continue; string x = a.Length > 1 ? a[1] : "";
                 switch (a[0])

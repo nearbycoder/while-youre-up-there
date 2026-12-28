@@ -32,7 +32,7 @@ public static class Bake
         Save(name, parts, t0); if (Far.TryGetValue(name, out float share)) Save(name + "_far", parts.Select(p => Less(p, share)).Where(p => p.I.Length > 0).ToList(), DateTime.Now);
     }
     /// <summary>These get a plainer copy of themselves for when they are far away, with about this share of the triangles.</summary>
-    static readonly Dictionary<string, float> Far = new() { ["car"] = .10f, ["wagon"] = .10f, ["pickup"] = .10f, ["van"] = .10f, ["bus"] = .08f, ["duck"] = .08f, ["coaster"] = .10f, ["streetlamp"] = .15f, ["crate"] = .10f, ["chairlift"] = .15f, ["gondola"] = .15f, ["ship"] = .15f, ["gnome"] = .1f, ["gargoyle"] = .1f };
+    static readonly Dictionary<string, float> Far = new() { ["car"] = .10f, ["wagon"] = .10f, ["pickup"] = .10f, ["van"] = .10f, ["bus"] = .08f, ["duck"] = .08f, ["coaster"] = .10f, ["streetlamp"] = .15f, ["crate"] = .10f, ["chairlift"] = .15f, ["gondola"] = .15f, ["ship"] = .15f, ["gnome"] = .1f, ["gargoyle"] = .1f, ["window"] = .10f, ["window_city"] = .3f, ["door"] = .08f, ["bench"] = .1f, ["fence"] = .16f, ["bush"] = .16f, ["hedge"] = .14f, ["awning"] = .15f, ["hvac"] = .12f, ["rock0"] = .10f, ["rock1"] = .10f, ["rock2"] = .10f, ["barrel"] = .1f, ["cornice"] = .3f, ["dish"] = .1f, ["shield"] = .1f, ["torch"] = .15f, ["bin"] = .12f, ["vent"] = .12f, ["pallet"] = .3f, ["hydrant"] = .08f, ["cone"] = .12f, ["snowman"] = .06f, ["grill"] = .06f, ["mailbox"] = .1f, ["lifering"] = .1f, ["bollard"] = .1f, ["lights"] = .12f, ["tank"] = .15f, ["flamingo"] = .08f, ["container"] = .3f };
     /// <summary>Unity's own simplifier, one material at a time. Small print goes altogether.</summary>
     static Raw Less(Raw p, float share)
     {
