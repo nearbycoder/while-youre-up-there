@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFD100">
+<meta name="description" content="Change one lightbulb. It is on top of a mountain. You have a ladder. Play in the browser, free.">
+<title>While You're Up There</title>
+<link rel="icon" type="image/png" href="TemplateData/favicon.png">
+<link rel="apple-touch-icon" href="TemplateData/touch-icon.png">
+<link rel="manifest" href="TemplateData/app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Up There">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" as="image" href="TemplateData/wall.webp">
+<link rel="preload" as="font" type="font/woff2" href="TemplateData/Display.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="TemplateData/TextBold.woff2" crossorigin>
+<style>
+@font-face { font-family: Sign; src: url(TemplateData/Display.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Road; src: url(TemplateData/TextBold.woff2) format("woff2"); font-display: swap; }
+html, body { margin: 0; height: 100%; background: #14130F; color: #FFFDF5; overflow: hidden; overscroll-behavior: none; font: 24px/1.3 Road, "Arial Narrow", sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.up { position: fixed; inset: 0; touch-action: none; }
+#unity-canvas { --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); position: fixed; top: 0; left: var(--l); width: calc(100% - var(--l) - var(--r)); height: 100%; display: block; background: #14130F; outline: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+.cover { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: #6d86a8 url(TemplateData/wall.webp) 50% 40% / cover; transition: opacity .8s ease .3s; }
+.steel { --w: min(17vw, 26vh); position: absolute; right: 9%; top: -6%; bottom: -4%; width: var(--w); transform: rotate(5deg); transform-origin: 50% 100%; transition: transform .9s cubic-bezier(.6, 0, .9, .4); filter: drop-shadow(14px 10px 10px rgba(20, 19, 15, .45)); }
+.steel::before, .steel::after { content: ""; position: absolute; top: 0; bottom: 0; width: 15%; background: linear-gradient(90deg, #98A1A6, #F3F6F7 34%, #DCE1E3 62%, #7d868b); border: 2px solid #4b5357; border-width: 0 2px; }
+.steel::before { left: 0; } .steel::after { right: 0; }
+#rungs { position: absolute; inset: 0 13%; } #rungs i { position: absolute; left: 0; right: 0; height: 2.1vh; margin-bottom: -1vh; background: linear-gradient(#F8FAFA, #C3CACD 60%, #7d868b); border-block: 2px solid #4b5357; transition: background .2s; } #rungs i.on { background: linear-gradient(#FFE24D, #FFD100 50%, #D9A800); }
+#man { position: absolute; left: 50%; bottom: 0; width: 118%; margin-left: -59%; } #man svg { width: 100%; display: block; overflow: visible; } #man svg * { stroke-linejoin: round; }
+#mark { position: absolute; right: 104%; top: 24%; font: calc(var(--w) * .34)/1 Sign, Impact, sans-serif; color: #14130F; background: #FFD100; border: 4px solid #14130F; border-radius: 10px; padding: .16em .3em .06em; font-variant-numeric: tabular-nums; } #mark:empty { display: none; }
+.words { position: absolute; left: max(6%, calc(env(safe-area-inset-left, 0px) + 16px)); top: 50%; width: min(46vw, 82vh); transform: translateY(-50%); transition: opacity .3s; } .words svg { width: 100%; display: block; transform: rotate(-2.4deg); overflow: visible; filter: drop-shadow(8px 12px 0 rgba(20, 19, 15, .35)); }
+.note { display: inline-block; margin: 1.5em 0 0 1%; padding: .7em 1em .6em; background: #14130F; border-radius: 10px; font-size: clamp(19px, 1.75vw, 32px); } #say { margin: 0; color: #FFD100; font-size: 1.25em; line-height: 1.15; } #more { margin: .25em 0 0; max-width: 27em; } #more:empty { display: none; }
+#go { all: unset; display: inline-block; margin: .7em 0 .1em; cursor: pointer; padding: .42em .8em .26em; border-radius: 8px; background: #FFD100; color: #14130F; font: 1.45em/1.1 Sign, Impact, sans-serif; } #go:hover, #go:focus-visible { background: #FFFDF5; }
+.cover.gone { opacity: 0; pointer-events: none; } .cover.gone .steel { transform: rotate(78deg); } .cover.gone .words { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .words { width: 86vw; left: 7vw; top: 5%; transform: none; } .steel { --w: 30vw; } .note { max-width: 56vw; } #mark { right: auto; left: 20%; top: 104%; } }
+.turn { display: none; position: fixed; inset: 0; z-index: 3; place-items: center; text-align: center; background: #FFD100; color: #14130F; font: 17vw/.95 Sign, Impact, sans-serif; }
+@media (orientation: portrait) and (pointer: coarse) { .up .turn { display: grid; } }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .steel { transition: none; } .cover.gone .steel { transform: rotate(5deg); } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="0" aria-label="While You're Up There, a game about a ladder"></canvas>
+<div class="cover" id="cover">
+  <div class="steel" aria-hidden="true"><div id="rungs"></div><div id="man"><svg viewBox="-60 -100 100 120"><circle cx="-2.0" cy="-80.0" r="10.5" fill="#14130F"/><polyline points="-7.0,-56.0 -10.0,-36.0" fill="none" stroke="#14130F" stroke-width="21.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-4.0,-60.0 10.0,-56.0 20.0,-80.0" fill="none" stroke="#14130F" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-4.0,-58.0 8.0,-44.0 20.0,-58.0" fill="none" stroke="#14130F" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-9.0,-32.0 5.0,-24.0 16.0,-12.0" fill="none" stroke="#14130F" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-11.0,-32.0 -2.0,-12.0 14.0,6.0" fill="none" stroke="#14130F" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="mark"></b></div></div>
+  <div class="words"><svg viewBox="0 0 712 390" role="img" aria-label="While You're Up There"><rect width="712" height="390" rx="18" fill="#14130F"/><rect x="9" y="9" width="694" height="372" rx="11" fill="#FFD100"/><clipPath id="hz1"><rect x="24" y="338" width="664" height="28"/></clipPath><g clip-path="url(#hz1)"><polygon fill="#14130F" points="-4,366 18,366 46,338 24,338"/><polygon fill="#14130F" points="41,366 63,366 91,338 69,338"/><polygon fill="#14130F" points="86,366 108,366 136,338 114,338"/><polygon fill="#14130F" points="130,366 153,366 181,338 158,338"/><polygon fill="#14130F" points="175,366 198,366 226,338 203,338"/><polygon fill="#14130F" points="220,366 242,366 270,338 248,338"/><polygon fill="#14130F" points="265,366 287,366 315,338 293,338"/><polygon fill="#14130F" points="310,366 332,366 360,338 338,338"/><polygon fill="#14130F" points="354,366 377,366 405,338 382,338"/><polygon fill="#14130F" points="399,366 422,366 450,338 427,338"/><polygon fill="#14130F" points="444,366 466,366 494,338 472,338"/><polygon fill="#14130F" points="489,366 511,366 539,338 517,338"/><polygon fill="#14130F" points="534,366 556,366 584,338 562,338"/><polygon fill="#14130F" points="578,366 601,366 629,338 606,338"/><polygon fill="#14130F" points="623,366 646,366 674,338 651,338"/><polygon fill="#14130F" points="668,366 690,366 718,338 696,338"/><polygon fill="#14130F" points="713,366 735,366 763,338 741,338"/></g><circle cx="543.2" cy="109.8" r="18.5" fill="#14130F"/><polyline points="578.4,92.2 613.6,78.1" fill="none" stroke="#14130F" stroke-width="37.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="578.4,88.6 564.3,53.4 536.2,42.9" fill="none" stroke="#14130F" stroke-width="19.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="581.9,99.2 567.8,130.9 589.0,148.5" fill="none" stroke="#14130F" stroke-width="19.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="617.1,74.6 641.8,49.9 669.9,60.5" fill="none" stroke="#14130F" stroke-width="22.9" stroke-linecap="round" stroke-linejoin="round"/><polyline points="617.1,81.6 652.3,92.2 666.4,123.8" fill="none" stroke="#14130F" stroke-width="22.9" stroke-linecap="round" stroke-linejoin="round"/><line x1="430.0" y1="200.0" x2="522.0" y2="40.0" stroke="#14130F" stroke-width="8" stroke-linecap="round"/><line x1="464.0" y1="200.0" x2="556.0" y2="40.0" stroke="#14130F" stroke-width="8" stroke-linecap="round"/><line x1="439.2" y1="184.0" x2="473.2" y2="184.0" stroke="#14130F" stroke-width="6" stroke-linecap="round"/><line x1="458.1" y1="151.2" x2="492.1" y2="151.2" stroke="#14130F" stroke-width="6" stroke-linecap="round"/><line x1="476.9" y1="118.4" x2="510.9" y2="118.4" stroke="#14130F" stroke-width="6" stroke-linecap="round"/><line x1="495.8" y1="85.6" x2="529.8" y2="85.6" stroke="#14130F" stroke-width="6" stroke-linecap="round"/><line x1="514.6" y1="52.8" x2="548.6" y2="52.8" stroke="#14130F" stroke-width="6" stroke-linecap="round"/><g font-family="Sign" fill="#14130F"><text x="30" y="98" font-size="106">WHILE</text><text x="30" y="192" font-size="106">YOU'RE</text><text x="30" y="294" font-size="116">UP THERE</text></g></svg><div class="note"><p id="say" role="status"></p><p id="more"></p><button id="go" hidden></button></div></div>
+</div>
+<div class="turn" role="status"><span>TURN IT<br>SIDEWAYS</span></div>
+<noscript><style>.note { display: none } .words::after { content: "JavaScript is off. The game needs it to run."; }</style></noscript>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, canvas = $("unity-canvas"), cover = $("cover"), running = false, stopped = false;
+  var PACK = /*PACK*/null;                       // filled in by Editor/WebPack.cs: {data: [[file, gzipped bytes, raw bytes], ...], phone: the same with pictures for phones, code: [...]}
+  // Developer flags for tests, e.g. ?dev=-do+at_12. ?pack=phone or ?pack=desk overrules the choice of pictures.
+  var flags = /[?&]dev=([^&]*)/.exec(location.search), wish = /[?&]pack=(phone|desk)/.exec(location.search); flags = flags ? decodeURIComponent(flags[1].replace(/\+/g, " ")).split(" ") : [];
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------------------------------------------------------- progress and words
+  var got = 0, size = 0, boot = 0, shown = 0, seen = 0;
+  function choose() {
+    if (!PACK) return; if (PACK.phone && (wish ? wish[1] === "phone" : chip.astc && (handheld() || !chip.desk))) { PACK.data = PACK.phone; console.log("Pictures for phones (ASTC)"); }
+    [PACK.data, PACK.code].forEach(function (l) { l.forEach(function (f) { size += f[1]; }); });
+  }
+  var N = 15, box = $("rungs"), man = $("man"); for (var k = 0; k < N; k++) { var e = document.createElement("i"); e.style.bottom = (k + .5) / N * 100 + "%"; box.appendChild(e); }
+  function rungs(v) { for (var k = 0; k < N; k++) box.children[k].className = (k + .5) / N < v * .93 ? "on" : ""; man.style.bottom = v * 86 + "%"; man.firstElementChild.style.transform = "scaleX(" + (Math.floor(v * 45) % 2 ? -1 : 1) + ")"; }
+  function level() { return PACK ? 0.86 * (size ? got / size : 0) + 0.14 * boot : boot; }
+  function paint() {
+    if (stopped) return; var want = Math.max(shown, level()); shown = want; seen += (want - seen) * 0.12; if (want - seen < 0.002) seen = want;
+    rungs(seen); $("mark").textContent = Math.round(seen * 100) + "%";
+    var left = Math.max(0, size - got) / 1048576; $("say").textContent = want < 0.25 ? "Looking for the ladder" : want < 0.50 ? "It was behind the bikes" : want < 0.70 ? "Getting it through the door" : want < 0.86 ? "Getting it through the door again" : "Leaning it on something";
+    $("more").textContent = !PACK ? "" : left > 0.5 ? Math.ceil(left) + " MB to go. Only this once." : "";
+    setTimeout(paint, 40);
+  }
+  function note(title, body, label, act) { stopped = true; $("say").textContent = title; $("more").textContent = body; var b = $("go"); b.hidden = !label; b.textContent = label || ""; b.onclick = act || null; $("mark").textContent = ""; cover.classList.remove("gone"); if (!cover.isConnected) document.body.appendChild(cover); if (label) b.focus(); }
+  function failed(message) { console.error(message); if (running || stopped) return; note("The ladder slipped", "The game could not start in this browser. Try again, or use a recent desktop Chrome, Edge, Firefox or Safari.", "Try again", function () { location.reload(); }); }
+
+  // Safari, and every browser on an iPhone: the engine tells the graphics chip after each pass which buffers it may forget, and Safari answers by wiping each of them by hand before its next use,
+  // which took 20 ms of every frame. It is only a hint, so it is kept from Safari.
+  if (window.WebGL2RenderingContext && /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent)) WebGL2RenderingContext.prototype.invalidateFramebuffer = WebGL2RenderingContext.prototype.invalidateSubFramebuffer = function () { };
+
+  // Chrome can pause WebAssembly in the middle of a call. This engine version uses that where it must not, in its touch handler, and stops at the first finger with "SuspendError". Without the feature it
+  // takes the plain path that Safari and Firefox take.
+  try { if (window.WebAssembly && WebAssembly.promising) { WebAssembly.promising = undefined; WebAssembly.Suspending = undefined; } } catch (e) { }
+
+  // Every piece has been asked for five times by now.
+  function lost(message) { console.error(message); if (running || stopped) return; note("The line went dead", "Part of the game did not arrive. Check your connection and try again. What has arrived is kept.", "Try again", function () { location.reload(); }); }
+
+  // Also looks at which packed pictures the graphics chip can read. Phones read ASTC; with the other kind every sheet would be unpacked to full size and the tab would run out of memory.
+  var chip = { astc: false, desk: false };
+  function webgl2() {
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2"); if (!gl) return false; var has = function (n) { return !!gl.getExtension(n); };
+      chip.astc = has("WEBGL_compressed_texture_astc"); chip.desk = has("WEBGL_compressed_texture_s3tc") && has("WEBGL_compressed_texture_s3tc_srgb") && has("EXT_texture_compression_bptc");
+      var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); return true;
+    } catch (e) { return false; }
+  }
+  function handheld() { var m = window.matchMedia; return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (m && m("(pointer: coarse)").matches && !m("(any-pointer: fine)").matches); }
+
+  // ---------------------------------------------------------------- fetching: pieces side by side, each retried on its own, kept for next time
+  var store = null;
+  function shelf() {
+    if (!PACK || !window.caches) return Promise.resolve(null);
+    return caches.open("while-youre-up-there").then(function (c) {
+      var keep = {}; PACK.data.concat(PACK.code).forEach(function (f) { keep[f[0]] = 1; });      // pieces are named by their contents, so anything not in this build is stale
+      c.keys().then(function (ks) { ks.forEach(function (k) { if (!keep[k.url.split("/").pop()]) c.delete(k); }); }).catch(function () { }); return c;
+    }).catch(function () { return null; });
+  }
+  function grab(f) {
+    var url = new URL("Build/" + f[0], document.baseURI).href;
+    function pull(tries) {
+      var mine = 0, ctl = window.AbortController ? new AbortController() : null, dog, kick = function () { clearTimeout(dog); dog = setTimeout(function () { if (ctl) ctl.abort(); }, 20000); }; kick();
+      return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error(r.status + " for " + f[0]); var out = new Uint8Array(f[1]), rd = r.body.getReader();
+        return rd.read().then(function step(x) { if (x.done) { if (mine !== f[1]) throw new Error(f[0] + " came up short"); return out; } if (mine + x.value.length > f[1]) throw new Error(f[0] + " is the wrong size"); out.set(x.value, mine); mine += x.value.length; got += x.value.length; kick(); return rd.read().then(step); });
+      }).then(function (b) { clearTimeout(dog); if (store) store.put(url, new Response(b)).catch(function () { }); return b; },
+        function (e) { clearTimeout(dog); got -= mine; if (tries <= 0) throw e; return new Promise(function (ok) { setTimeout(ok, 700 * (5 - tries)); }).then(function () { return pull(tries - 1); }); });
+    }
+    return (store ? store.match(url).then(function (r) { return r ? r.arrayBuffer() : null; }).catch(function () { return null; }) : Promise.resolve(null))
+      .then(function (b) { if (b && b.byteLength === f[1]) { got += f[1]; return new Uint8Array(b); } return pull(4); });
+  }
+  function unzip(b) { return new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")); }
+  // Unity's loader asks for two addresses that do not exist; they are answered from the pieces. It would set aside as much memory again as Content-Length says, and then take the array as it is.
+  function serve() {
+    var total = 0, at = PACK.data.map(function (f) { var o = total; total += f[2]; return o; }), raw = new Uint8Array(total), code = grab(PACK.code[0]);
+    var data = Promise.all(PACK.data.map(function (f, i) { return grab(f).then(function (b) { var rd = unzip(b).getReader(), o = at[i]; return rd.read().then(function step(x) { if (x.done) return; raw.set(x.value, o); o += x.value.length; return rd.read().then(step); }); }); }));
+    code.catch(lost); data.catch(lost); var real = window.fetch;
+    window.fetch = function (u, o) {
+      var s = String(u && u.url || u);
+      if (/ladder\.data$/.test(s)) return data.then(function () { var b = raw.buffer; raw = null; return { ok: true, status: 200, url: s, headers: new Headers({ "Content-Length": "1" }), arrayBuffer: function () { return Promise.resolve(b); } }; });
+      if (/ladder\.wasm$/.test(s)) return code.then(function (b) { code = null; return new Response(unzip(b), { headers: { "Content-Type": "application/wasm" } }); });
+      return real.apply(window, arguments);
+    };
+  }
+
+  // ---------------------------------------------------------------- input: the page must never scroll, open a menu or navigate away because of a key the game uses
+  var held = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, Tab: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1, Backspace: 1, Quote: 1, Slash: 1, AltLeft: 1, AltRight: 1, F1: 1, F3: 1 };
+  window.addEventListener("keydown", function (e) { if (running && held[e.code] && !e.ctrlKey && !e.metaKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  window.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  ["gesturestart", "gesturechange", "dblclick", "selectstart"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
+  document.addEventListener("touchmove", function (e) { if (running) e.preventDefault(); }, { passive: false });
+  window.addEventListener("wheel", function (e) { if (running) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener("auxclick", function (e) { e.preventDefault(); });
+  function focus() { window.focus(); canvas.focus({ preventScroll: true }); }
+  ["pointerdown", "mousedown"].forEach(function (n) { canvas.addEventListener(n, focus); });
+  window.addEventListener("focus", function () { if (running && document.activeElement !== canvas) canvas.focus({ preventScroll: true }); });
+  window.addEventListener("gamepadconnected", function () { if (running) focus(); });
+  canvas.addEventListener("webglcontextlost", function () { if (running) { running = false; stopped = false; note("Dropped it", "The graphics card let go of the game. You are saved exactly where you were.", "Start again", function () { location.reload(); }); } });
+
+  // ---------------------------------------------------------------- sound: browsers hold it back until the first touch, click or key, and phones cut it off whenever the game is put away
+  var horns = [], Horn = window.AudioContext || window.webkitAudioContext;
+  if (Horn) { window.AudioContext = function (o) { var c = new Horn(o); horns.push(c); return c; }; window.AudioContext.prototype = Horn.prototype; }
+  function wake() { horns.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } }); }
+  ["touchend", "pointerup", "mousedown", "keydown"].forEach(function (n) { window.addEventListener(n, wake, true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); else horns.forEach(function (c) { if (c.state === "running") c.suspend(); }); });
+
+  // ---------------------------------------------------------------- a phone held upright shows "turn it sideways", and the game waits underneath instead of being lost there
+  var raf = window.requestAnimationFrame.bind(window), tall = window.matchMedia ? matchMedia("(orientation: portrait) and (pointer: coarse)") : { matches: false }, waiting = [];
+  window.requestAnimationFrame = function (f) { if (!running || !tall.matches) return raf(f); waiting.push(f); return 0; };
+  function sideways() { if (tall.matches) return; var w = waiting; waiting = []; w.forEach(function (f) { raf(f); }); }
+  if (tall.addEventListener) tall.addEventListener("change", sideways); else if (tall.addListener) tall.addListener(sideways); window.addEventListener("resize", sideways);
+
+  // A phone that runs out of memory closes the page without a word and opens it again. The mark it leaves behind is how we know.
+  var sank = false; try { sank = !!sessionStorage.getItem("ladder-up"); sessionStorage.removeItem("ladder-up"); } catch (e) { }
+  window.addEventListener("pagehide", function () { try { sessionStorage.removeItem("ladder-up"); } catch (e) { } });
+
+  function start() {
+    try { sessionStorage.setItem("ladder-up", "1"); } catch (e) { }
+    $("go").hidden = true; stopped = false; paint();
+    // A 4K or retina window is rendered at up to 1200 lines, a phone at 810: sharper than that costs frames and cannot be seen.
+    var ratio = window.devicePixelRatio || 1, lines = handheld() ? 810 : 1200; ratio = Math.max(Math.min(1, ratio), Math.min(ratio, lines / Math.max(1, Math.min(window.innerHeight, window.innerWidth))));
+    var config = {
+      arguments: flags,
+      dataUrl: PACK ? "Build/ladder.data" : "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: PACK ? "Build/ladder.wasm" : "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      autoSyncPersistentDataPath: true,
+      devicePixelRatio: ratio,
+      showBanner: function (message, type) { if (type === "error") failed(message); else console.warn(message); }
+    };
+    shelf().then(function (s) {
+      store = s; if (PACK) serve();
+      var script = document.createElement("script"); script.src = "Build/{{{ LOADER_FILENAME }}}"; script.onerror = function () { failed("Loader did not download"); };
+      script.onload = function () {
+        var creep = setInterval(function () { if (!PACK || got >= size) boot = Math.max(boot, boot + (0.9 - boot) * 0.06); }, 100);      // the engine reports nothing while it starts
+        createUnityInstance(canvas, config, function (p) { if (!PACK) boot = p; }).then(function (game) {
+          clearInterval(creep); boot = 1; running = true; window.ladder = game; document.body.classList.add("up"); performance.mark("ladder-ready"); cover.classList.add("gone"); focus();
+          setTimeout(function () { stopped = true; cover.remove(); }, 1300);
+        }).catch(failed);
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  var able = webgl2(); choose();
+  if (!able) note("This browser cannot draw the mountain", "The game needs WebGL 2, which is missing here or switched off. Recent desktop versions of Chrome, Edge, Firefox and Safari all have it.", "", null);
+  else if (PACK && !window.DecompressionStream) note("This browser is a little old", "Update it, or use a recent desktop Chrome, Edge, Firefox or Safari, and it will run.", "", null);
+  else if (handheld()) note(sank ? "It ran out of room" : "Hold it sideways", sank ? "The phone closed the game to free some memory. Close other tabs and apps, then try again. You are saved exactly where you were."
+    : "It plays with two thumbs. The first visit downloads " + (PACK ? Math.round(size / 1048576) + " MB" : "the whole game") + ", so use Wi-Fi if you can." + (document.documentElement.requestFullscreen || navigator.standalone ? "" : " Added to your Home Screen, it fills the whole screen."), "Get the ladder", function () {
+    // Phones that allow it get the whole screen, held to landscape; the others just carry on.
+    var el = document.documentElement; try { if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); }).catch(function () { }); } catch (e) { }
+    start();
+  });
+  else start();
+})();
+</script>
+</body>
+</html>
