@@ -1,0 +1,23 @@
+{
+  "name": "While You're Up There",
+  "short_name": "Up There",
+  "description": "Change one lightbulb. It is on top of a mountain.",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14130F",
+  "theme_color": "#FFD100",
+  "icons": [
+    {
+      "src": "touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

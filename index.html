@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>While You're Up There: one lightbulb, one ladder, one mountain</title>
+<meta name="description" content="A free climbing game about a dad, a 20-foot ladder and the lightbulb on top of a mountain. No checkpoints. Play it in your browser, or on Mac, Windows, Linux, Android, iPhone and iPad.">
+<link rel="canonical" href="https://nearbycoder.github.io/while-youre-up-there/"><link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/touch-icon.png"><meta name="theme-color" content="#14130F">
+<meta property="og:type" content="website"><meta property="og:title" content="While You're Up There"><meta property="og:description" content="Your wife asked you to change the lightbulb. She said it would take five minutes. It has been seven hours."><meta property="og:url" content="https://nearbycoder.github.io/while-youre-up-there/"><meta property="og:image" content="https://nearbycoder.github.io/while-youre-up-there/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/Display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/TextBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><a class="mark" href="#ground">While You're Up There</a><a href="#trailer">Trailer</a><a href="#download">Download</a><a class="go" href="play/">Play now</a></nav>
+<div id="climb" tabindex="-1"><main>
+
+<header id="ground" data-y="2">
+  <picture><source media="(max-aspect-ratio: 4/5)" srcset="img/hero-tall.webp"><source media="(max-width: 1500px)" srcset="img/hero-s.webp"><img class="view" src="img/hero.webp" alt="The whole mountain seen from the neighborhood: houses, a town, a building site, a fair, a harbor, a castle, snow, and a radio tower on top" fetchpriority="high"></picture>
+  <div class="pitch">
+    <h1><img src="img/logo.webp" width="1400" height="785" alt="While You're Up There"></h1>
+    <p class="lead">Your wife asked you to change the lightbulb. She said it would take five minutes. <b>It has been seven hours.</b></p>
+    <p class="acts"><a class="big go" href="play/">Play free in your browser</a><a class="big" href="#download" id="mine">Get the game</a></p>
+  </div>
+  <a class="wrong" href="#trailer"><b>The mountain is up.</b> <span>Scroll up</span></a>
+</header>
+
+<section id="trailer" data-y="5">
+  <div class="screen"><video controls playsinline preload="none" poster="img/poster.webp" src="media/trailer.mp4"></video><button class="big go" id="play" type="button">Watch him fall</button></div>
+  <p class="note">CHANGE LIGHTBULB<br>(TOP OF MOUNTAIN)<br>5 MIN MAX</p>
+</section>
+
+<section id="download" data-y="7">
+  <h2>Take a ladder</h2>
+  <p>Free. No account, no ads, nothing to buy. The browser game is the whole game too.</p>
+  <ul>
+    <li data-os="mac"><a class="get" href="https://github.com/nearbycoder/while-youre-up-there/releases/download/v1.0.0/while-youre-up-there-1.0.0-mac.zip"><b>Mac</b><span>Apple silicon, M1 or newer</span><i>112 MB</i></a><details><summary>Opening it the first time</summary><p>Drag it to Applications and open it. macOS will say it could not verify the app, because this free game has no paid Apple certificate. Click Done, then go to System Settings, Privacy &amp; Security, scroll down and click Open Anyway. Once is enough.</p></details></li>
+    <li data-os="windows"><a class="get" href="https://github.com/nearbycoder/while-youre-up-there/releases/download/v1.0.0/while-youre-up-there-1.0.0-windows.zip"><b>Windows</b><span>10 or 11, 64-bit</span><i>121 MB</i></a><details><summary>Opening it the first time</summary><p>Right-click the zip and choose Extract All, then start WhileYoureUpThere.exe. If a blue box says Windows protected your PC, click More info and then Run anyway.</p></details></li>
+    <li data-os="linux"><a class="get" href="https://github.com/nearbycoder/while-youre-up-there/releases/download/v1.0.0/while-youre-up-there-1.0.0-linux.zip"><b>Linux</b><span>64-bit x86</span><i>122 MB</i></a><details><summary>Opening it the first time</summary><p>Unpack it and start WhileYoureUpThere.x86_64. If it will not start, run <code>chmod +x WhileYoureUpThere.x86_64</code> in its folder first.</p></details></li>
+    <li data-os="android"><a class="get" href="https://github.com/nearbycoder/while-youre-up-there/releases/download/v1.0.0/while-youre-up-there-1.0.0-android.apk"><b>Android</b><span>Phones and tablets</span><i>89 MB</i></a><details><summary>Opening it the first time</summary><p>Open the file when it has downloaded. Android asks once whether your browser may install apps: allow it, go back and tap Install.</p></details></li>
+    <li data-os="ios"><a class="get" href="https://github.com/nearbycoder/while-youre-up-there/releases/download/v1.0.0/while-youre-up-there-1.0.0-ios-unsigned.ipa"><b>iPhone and iPad</b><span>iOS 16 or newer, you sign it</span><i>74 MB</i></a><details><summary>Opening it the first time</summary><p>Apple lets nobody hand out apps outside its store, so this one is unsigned. Install it with AltStore or Sideloadly and a free Apple ID. Much easier: play it in Safari, sideways, and add it to your Home Screen.</p></details></li>
+  </ul>
+</section>
+
+<section id="how" data-y="9">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/leaving.webp" data-src="media/leaving.mp4" aria-label="The ladder slides off a roof without Doug"></video></div>
+  <div class="say"><h2>The ladder is real. So is letting go of it.</h2>
+  <p>One button for each hand. Hold on with both and swing twenty feet of aluminum around. Lean it, bridge with it, hook it over an edge, vault off it.</p>
+  <p>Drop it, and it falls without you. It may stop two rooftops down. It may not stop.</p>
+  <p class="gary">Your ladder's leaving.</p></div>
+</section>
+
+<section class="place l" id="suburb" data-y="3">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/suburb.webp" data-src="media/suburb.mp4" aria-label="Suburbia, filmed in the game"></video><h2 class="green">Suburbia<small>Elevation 3 m</small></h2></div>
+  <div class="say"><p>It starts on the porch next door. Then on the roof next door. Nobody has asked why yet.</p><p class="wife">Did you take the good ladder? Don't scratch the good ladder.</p></div>
+</section>
+<section class="place r" id="town" data-y="14">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/town.webp" data-src="media/town.mp4" aria-label="Downtown, filmed in the game"></video><h2 class="green">Downtown<small>Elevation 14 m</small></h2></div>
+  <div class="say"><p>All you have to do is cross the street. The bus does not brake for ladders.</p></div>
+</section>
+<section class="place l" id="site" data-y="34">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/site.webp" data-src="media/site.mp4" aria-label="Construction Site, filmed in the game"></video><h2 class="green">Construction Site<small>Elevation 34 m</small></h2></div>
+  <div class="say"><p>Loose planks, swinging steel, and a hole with a sign that says it is deeper than it looks. The sign is right.</p><p class="gary">None of this is bolted down. I asked.</p></div>
+</section>
+<section class="place r" id="fair" data-y="58">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/fair.webp" data-src="media/fair.mp4" aria-label="Abandoned Carnival, filmed in the game"></video><h2 class="green">Abandoned Carnival<small>Elevation 58 m</small></h2></div>
+  <div class="say"><p>The rides still run. The roller coaster comes round whether or not you are standing on the track.</p><p class="wife">Are you at a carnival? I can hear a carnival.</p></div>
+</section>
+<section class="place l" id="port" data-y="86">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/port.webp" data-src="media/port.mp4" aria-label="Shipping Port, filmed in the game"></video><h2 class="green">Shipping Port<small>Elevation 86 m</small></h2></div>
+  <div class="say"><p>A harbor, on a mountain, with a ship in it.</p><p class="wife">Is that a boat? Doug, why is there a boat?</p></div>
+</section>
+
+<section id="rules" data-y="100"><div class="yellow"><h2>No checkpoints.</h2><p>It saves exactly where you are. Even halfway through a fall.</p><p>No stamina bar. No random slips. No unlucky ladders. When you fall, you did that.</p><p class="fine">There is also a Supervised climb, with checkpoints. Nobody will say anything. Gary will say something.</p></div></section>
+
+<section class="place r" id="castle" data-y="108">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/castle.webp" data-src="media/castle.mp4" aria-label="Medieval Castle, filmed in the game"></video><h2 class="green">Medieval Castle<small>Elevation 108 m</small></h2></div>
+  <div class="say"><p>Built to keep out people with ladders. It has a drawbridge, a windy wall and a catapult that works.</p><p class="gary">They built this place to keep people with ladders out. That's a true fact.</p></div>
+</section>
+
+<section id="gary" data-y="120">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/gary.webp" data-src="media/gary.mp4" aria-label="Gary in his lawn chair with a beer"></video></div>
+  <div class="say"><h2>This is Gary.</h2><p>He lives next door. He is always a little further up than you are, he always has a beer, and he has never once been seen climbing.</p><p class="gary">Took the stairs. You know there's stairs, right?</p></div>
+</section>
+
+<section class="place l" id="alps" data-y="136">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/alps.webp" data-src="media/alps.mp4" aria-label="The Alps, filmed in the game"></video><h2 class="green">The Alps<small>Elevation 136 m</small></h2></div>
+  <div class="say"><p>Ice, wind, a crevasse, and an avalanche that runs on time.</p><p class="gary">Cold up here. Good for the beer.</p></div>
+</section>
+<section class="place r" id="tower" data-y="170">
+  <div class="reel"><video muted loop playsinline preload="none" poster="media/tower.webp" data-src="media/tower.mp4" aria-label="Radio Tower, filmed in the game"></video><h2 class="green">Radio Tower<small>Elevation 170 m</small></h2></div>
+  <div class="say"><p>The last part is a steel mast in a thunderstorm. You are holding a metal ladder.</p><p class="wife">The power company called. They said there's a man on their tower. I said I'd ask.</p></div>
+</section>
+
+<section id="stream" data-y="185"><div class="yellow"><h2>Your chat can help.</h2><p>They will not help. In Streamer Mode, Twitch and YouTube chat can send you a leaf blower, rush hour, butterfingers, a phone call from your wife or a safety inspection.</p><p>Once in a while somebody sends Dad Strength. You choose what is allowed and how often.</p></div></section>
+
+<section id="bulb" data-y="201">
+  <img class="view" src="img/dark.webp" loading="lazy" alt="The mountain at night, dark"><img class="view on" src="img/lit.webp" loading="lazy" alt="">
+  <button id="switch" type="button" aria-pressed="false"><svg viewBox="-60 -80 120 150" aria-hidden="true"><path class="rays" d="M0-66V-78M46-46l9-9M-46-46l-9-9M62 0H75M-62 0H-75" fill="none" stroke-width="7" stroke-linecap="round"/><path class="glass" d="M0-52a46 46 0 0 0-26 84c5 4 7 8 7 14h38c0-6 2-10 7-14A46 46 0 0 0 0-52Z" stroke-width="7"/><path class="cap" d="M-19 46h38v7h-38zM-17 56h34v6h-34zM-10 64h20v4h-20z"/></svg><span>Change the lightbulb</span></button>
+  <div class="after" aria-live="polite"><p class="wife">Oh, perfect! Can you bring the ladder back down?</p><button class="big go" id="down" type="button">Bring the ladder back down</button></div>
+  <footer><p><a href="https://github.com/nearbycoder/while-youre-up-there">Source code</a> <a href="https://github.com/nearbycoder/while-youre-up-there/releases/latest">All downloads</a> <a href="https://github.com/nearbycoder/while-youre-up-there/issues">Report a hazard</a></p><p>Free and open source. Made with Unity and Bloodshot. The voices, music and sound effects were made with AI models running on one computer.</p></footer>
+</section>
+
+</main>
+<div id="rail" aria-hidden="true"></div></div>
+<div id="man" aria-hidden="true"><svg class="up" viewBox="-60 -110 120 125"><circle cx="-2.0" cy="-80.0" r="10.5" fill="#FFD100"/><polyline points="-7.0,-56.0 -10.0,-36.0" fill="none" stroke="#FFD100" stroke-width="21.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-4.0,-60.0 10.0,-56.0 20.0,-80.0" fill="none" stroke="#FFD100" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-4.0,-58.0 8.0,-44.0 20.0,-58.0" fill="none" stroke="#FFD100" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-9.0,-32.0 5.0,-24.0 16.0,-12.0" fill="none" stroke="#FFD100" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-11.0,-32.0 -2.0,-12.0 14.0,6.0" fill="none" stroke="#FFD100" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="dn" viewBox="-60 -110 120 125"><circle cx="-30.0" cy="-24.0" r="10.5" fill="#FFD100"/><polyline points="-10.0,-34.0 10.0,-42.0" fill="none" stroke="#FFD100" stroke-width="21.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-10.0,-36.0 -18.0,-56.0 -34.0,-62.0" fill="none" stroke="#FFD100" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="-8.0,-30.0 -16.0,-12.0 -4.0,-2.0" fill="none" stroke="#FFD100" stroke-width="11.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="12.0,-44.0 26.0,-58.0 42.0,-52.0" fill="none" stroke="#FFD100" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/><polyline points="12.0,-40.0 32.0,-34.0 40.0,-16.0" fill="none" stroke="#FFD100" stroke-width="13.0" stroke-linecap="round" stroke-linejoin="round"/></svg><b>2 m</b></div>
+<script src="main.js"></script>
+</body>
+</html>
